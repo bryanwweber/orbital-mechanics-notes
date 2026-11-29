@@ -67,11 +67,11 @@ The theme's public assets include Thebe bundles. Presence of those files does no
 
 ### 3.3 Native dependencies and build risks
 
-The root Python environment includes NumPy, SciPy, Matplotlib, pandas, SatKit, satkit-data, Pint, pint-pandas, SymPy, Plotly, Bokeh, pyproj, uncertainties, and authoring tools. A browser environment should contain only the packages needed for enabled examples.
+The root Python environment includes NumPy, SciPy, Matplotlib, pandas, SatKit, Pint, pint-pandas, SymPy, Plotly, Bokeh, pyproj, uncertainties, and authoring tools. A browser environment should contain only the packages needed for enabled examples.
 
 The native root Python constraint is `>=3.10,<3.14`; the local `render-svg` package requires Python 3.13 or newer. Browser Python comes from the chosen Pyodide release and may differ. These are separate compatibility problems: validate browser examples against that runtime, and choose a compatible native interpreter/workspace installation strategy for builds.
 
-The [native ephemeris migration](replace-poliastro.md) uses SatKit and a packaged DE440 kernel. Browser execution needs a compatible WebAssembly wheel and a tested way to provision its data.
+The [native ephemeris migration](replace-poliastro.md) uses SatKit and the DE440 kernel. Browser execution needs a compatible WebAssembly wheel and a tested way to provision its data.
 
 The existing GitHub Actions workflow installs Python 3.12 and still invokes `jupyter-book build`, publishing `_build/html`. This does not match the documented MyST CLI workflow. Reconcile and verify publishing as a separate prerequisite for a production launch; do not assume a successful local preview means GitHub Pages will contain runnable assets.
 

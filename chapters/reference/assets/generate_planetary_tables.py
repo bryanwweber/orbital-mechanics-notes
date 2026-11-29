@@ -8,7 +8,6 @@ import os
 import re
 from collections.abc import Iterable, Iterator, Sequence
 from datetime import UTC, datetime, timedelta
-from importlib.metadata import PackageNotFoundError, distribution
 from io import StringIO
 from math import isnan
 from numbers import Real
@@ -325,16 +324,7 @@ def ecliptic_poles(epochs: Sequence[sk.time]) -> NDArray[np.float64]:
 
 
 def orbital_elements() -> list[OrbitalRow]:
-    try:
-        kernel = distribution("satkit-data").locate_file(
-            "satkit_data/data/linux_p1550p2650.440"
-        )
-        os.environ["SATKIT_JPLEPHEM_FILE"] = str(kernel.resolve(strict=True))
-    except (PackageNotFoundError, FileNotFoundError) as exc:
-        raise RuntimeError(
-            "Restore the satkit-data DE440 file with "
-            "uv sync --frozen --reinstall-package satkit-data"
-        ) from exc
+    os.environ["SATKIT_JPLEPHEM_FILE"] = "linux_p1550p2650.440"
     # JPL Horizons publishes these GMs for osculating elements:
     # https://ssd.jpl.nasa.gov/ftp/xfr/gm_Horizons.pck
     # This snapshot already uses DE440/441 and satellite-system solutions.

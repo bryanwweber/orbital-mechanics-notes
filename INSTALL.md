@@ -18,10 +18,11 @@ of `mystmd` and `myst-theme` are not required.
    ```
 
    The book targets Python 3.15. The workspace includes the local SVG renderer.
-   The frozen install supplies SatKit 0.24.3 and the DE440 ephemeris in
-   satkit-data 0.9.0. Outside the workspace, install both of these versions.
-   To restore a missing kernel, run `uv sync --frozen --reinstall-package satkit-data`
-   and restart the Python kernel.
+   On the first ephemeris query, SatKit downloads and verifies the selected DE440
+   file (about 102 MB). Later runs reuse it. For an offline build, run
+   `uv run --frozen python -c "import satkit; satkit.utils.update_datafiles()"`
+   on a connected machine, then copy the data directory to the build machine and
+   set `SATKIT_DATA` to its path. [SatKit data directories](https://satkit.dev/getting-started/datadirs/)
 
 3. Preview the book with live reload:
 

@@ -60,7 +60,7 @@ The repository includes a `bin/math` executable.
 - Running a live server can be done with `mise run serve` for visualization tests
 - Python dependencies use `pyproject.toml` and `uv.lock`.
 - The uv workspace includes the local SVG renderer in `plugins/render_svg`.
-  The ephemeris examples read DE440 from the installed `satkit-data` wheel.
+  The ephemeris examples select DE440 by filename and use SatKit’s data directory.
 - JavaScript dependencies use `package.json` and `bun.lock`.
 - Julia dependencies use `Project.toml` and `Manifest.toml`.
 

@@ -203,7 +203,7 @@ print(f"𝑎 = {a:.5G} km", f"𝑒 = {e:.5F}", f"𝑖 = {np.degrees(i):.2F}°", 
 
 ## Using a Library for Ephemerides
 
-The Standish formulas approximate the orbit with a small set of coefficients. For a more accurate state at the same instant, we can evaluate JPL's DE440 numerical ephemeris with [SatKit](https://satkit.dev/api/jplephem/). Install `satkit` and `satkit-data` to run the example. The data package includes DE440 in JPL's native binary format.
+The Standish formulas approximate the orbit with a small set of coefficients. For a more accurate state at the same instant, we can evaluate JPL's DE440 numerical ephemeris with [SatKit](https://satkit.dev/api/jplephem/). SatKit downloads DE440 on the first query and reuses the local file on later runs.
 
 Other Python libraries offer different ways to work with ephemerides:
 
@@ -214,15 +214,8 @@ Other Python libraries offer different ways to work with ephemerides:
 
 ```{code-cell} ipython3
 import os
-from importlib.metadata import PackageNotFoundError, distribution
 
-try:
-    kernel = distribution("satkit-data").locate_file("satkit_data/data/linux_p1550p2650.440")
-    os.environ["SATKIT_JPLEPHEM_FILE"] = str(kernel.resolve(strict=True))
-except (PackageNotFoundError, FileNotFoundError) as exc:
-    raise RuntimeError(
-        "Restore the satkit-data DE440 file with uv sync --frozen --reinstall-package satkit-data"
-    ) from exc
+os.environ["SATKIT_JPLEPHEM_FILE"] = "linux_p1550p2650.440"
 
 import satkit as sk
 

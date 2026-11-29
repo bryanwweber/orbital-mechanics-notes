@@ -1165,7 +1165,6 @@ dependencies = [
     { name = "plotly" },
     { name = "pyproj" },
     { name = "satkit" },
-    { name = "satkit-data" },
     { name = "scipy" },
     { name = "sympy" },
     { name = "uncertainties" },
@@ -1197,7 +1196,6 @@ requires-dist = [
     { name = "plotly", specifier = ">=5.22.0" },
     { name = "pyproj", specifier = ">=3.7.1" },
     { name = "satkit", specifier = "==0.24.3" },
-    { name = "satkit-data", specifier = "==0.9.0" },
     { name = "scipy", specifier = ">=1.14.0" },
     { name = "sympy", specifier = ">=1.12.1" },
     { name = "uncertainties", specifier = ">=3.2.3" },
@@ -1769,15 +1767,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/dd/c0/cb02a1d6c5025946889d6adcf75a4f1205b19ed579bb3fca8c6949ccfe01/satkit-0.24.3-cp315-cp315-manylinux_2_28_aarch64.whl", hash = "sha256:0a3496db68cc428701bb6f3ab7c6e028bbe9f1d0caebf50c2b90ad87b5f9ce45", size = 3221790, upload-time = "2026-11-11T16:23:08.255Z" },
     { url = "https://files.pythonhosted.org/packages/f5/be/257bad42297d3d6bf7ca735ae331597aec0a95ff4b64bd2f8de303f92c2d/satkit-0.24.3-cp315-cp315-manylinux_2_28_x86_64.whl", hash = "sha256:c82567ad262289e2bf553eebeecebab3461b77f181fdd63ec2875a723c8d12a2", size = 3419542, upload-time = "2026-11-11T16:23:09.998Z" },
     { url = "https://files.pythonhosted.org/packages/0f/7f/3a3a61bd19ad9f96f64ff7c459885e89951eaa0149818f4182c9d7262cb3/satkit-0.24.3-cp315-cp315-win_amd64.whl", hash = "sha256:ed02d5b7b4f86c2d34af5fd0bc7b0cb10a52e4422d17e5cc9ef1d85da799a83e", size = 3290322, upload-time = "2026-11-11T16:23:11.807Z" },
-]
-
-[[package]]
-name = "satkit-data"
-version = "0.9.0"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/f8/a4/dcc82dd86a944161e5f18905dfcaf557583c376a67214d6d7c55f0cadc1e/satkit_data-0.9.0.tar.gz", hash = "sha256:5b64daabe9ba4776e883a354347f8e3498b6b4939e4018e38047560f79965c89", size = 104680873, upload-time = "2026-02-24T01:27:32.437Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/88/eb/02b911323a3cf974d618db3ff51f2452284087dd6ea6fc113156292b422f/satkit_data-0.9.0-py3-none-any.whl", hash = "sha256:a77aed96c99c1f3fc7c03311af79c3b922dc169975630960800eaf9a04af5c48", size = 104731692, upload-time = "2026-02-24T01:27:26.463Z" },
 ]
 
 [[package]]

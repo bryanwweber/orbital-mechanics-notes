@@ -12,7 +12,6 @@ dependencies = [
   "plotly>=5.22.0",
   "pyproj>=3.7.1",
   "satkit==0.24.3",
-  "satkit-data==0.9.0",
   "scipy>=1.14.0",
   "sympy>=1.12.1",
   "uncertainties>=3.2.3",
