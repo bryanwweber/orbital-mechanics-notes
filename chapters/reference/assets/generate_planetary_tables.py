@@ -6,6 +6,7 @@ From the book root, run:
 
 import os
 import re
+from collections.abc import Iterable, Iterator, Sequence
 from datetime import UTC, datetime, timedelta
 from importlib.metadata import PackageNotFoundError, distribution
 from io import StringIO
@@ -18,12 +19,35 @@ import numpy as np
 import pandas as pd
 import pint_pandas
 import satkit as sk
+from numpy.typing import NDArray
 from pint import UnitRegistry, set_application_registry
 
 ASSETS = Path(__file__).resolve().parent
 
 
-def mass_parameters():
+# ERFA v2.0.1, eraPfw06: gamb and phib in arcseconds, constant term first.
+# https://github.com/liberfa/erfa/blob/v2.0.1/src/pfw06.c
+GAMMA_COEFFICIENTS = (
+    -0.052928,
+    10.556378,
+    0.4932044,
+    -0.00031238,
+    -0.000002788,
+    0.0000000260,
+)
+PHI_COEFFICIENTS = (
+    84381.412819,
+    -46.811016,
+    0.0511268,
+    0.00053289,
+    -0.000000440,
+    -0.0000000176,
+)
+
+type OrbitalRow = tuple[str, float, float, float, float, float, float, float]
+
+
+def mass_parameters() -> Iterator[tuple[str, float, float, float]]:
     units = UnitRegistry()
     set_application_registry(units)
 
@@ -91,7 +115,7 @@ def mass_parameters():
     )
 
 
-def radius_parameters():
+def radius_parameters() -> Iterator[tuple[str, str | float, str | float, str | float]]:
     # Data source: https://link.springer.com/article/10.1007/s10569-017-9805-5/tables/5
     planet_data = """\
     Planet,Mean radius (km),Equatorial radius (km),Polar radius (km),RMS deviation from spheroid (km),Maximum elevation (km),Maximum depression (km)
@@ -271,11 +295,13 @@ def parse_pck_file(filename: Path) -> dict[int | None, float]:
     return GM_dict
 
 
-def daily_epochs():
+def daily_epochs() -> Iterator[sk.time]:
     day = datetime(1849, 12, 26, tzinfo=UTC)
     while day <= datetime(2150, 1, 22, tzinfo=UTC):
         if day.year < 1972:
-            # Historical table convention: TT minus the calendar label is 42.184 s.
+            # Skyfield 1.55 extended its first TAI - UTC offset (10 s) backward.
+            # Add TT - TAI (32.184 s) to reproduce the published sampling grid.
+            # https://github.com/skyfielders/python-skyfield/blob/1.55/skyfield/timelib.py#L116-L127
             yield sk.time.from_jd(
                 day.toordinal() + 1721424.5, sk.timescale.TT
             ) + sk.duration.from_seconds(42.184)
@@ -284,31 +310,21 @@ def daily_epochs():
         day += timedelta(days=1)
 
 
-def ecliptic_poles(epochs):
+def ecliptic_poles(epochs: Sequence[sk.time]) -> NDArray[np.float64]:
     # IAU 2006 Fukushima-Williams bias and precession (ERFA pfw06).
     centuries = (
         np.array([t.to_mjd(sk.timescale.TT) for t in epochs]) - 51544.5
     ) / 36525
-    gamma, phi = [
-        np.deg2rad(np.polynomial.polynomial.polyval(centuries, coefficients) / 3600)
-        for coefficients in (
-            (-0.052928, 10.556378, 0.4932044, -0.00031238, -0.000002788, 0.0000000260),
-            (
-                84381.412819,
-                -46.811016,
-                0.0511268,
-                0.00053289,
-                -0.000000440,
-                -0.0000000176,
-            ),
-        )
-    ]
+    gamma_arcsec = np.polynomial.polynomial.polyval(centuries, GAMMA_COEFFICIENTS)
+    phi_arcsec = np.polynomial.polynomial.polyval(centuries, PHI_COEFFICIENTS)
+    gamma = np.deg2rad(gamma_arcsec / 3600)
+    phi = np.deg2rad(phi_arcsec / 3600)
     return np.column_stack(
         (np.sin(phi) * np.sin(gamma), -np.sin(phi) * np.cos(gamma), np.cos(phi))
     )
 
 
-def orbital_elements():
+def orbital_elements() -> list[OrbitalRow]:
     try:
         kernel = distribution("satkit-data").locate_file(
             "satkit_data/data/linux_p1550p2650.440"
@@ -319,7 +335,10 @@ def orbital_elements():
             "Restore the satkit-data DE440 file with "
             "uv sync --frozen --reinstall-package satkit-data"
         ) from exc
-    os.environ["SATKIT_OFFLINE"] = "1"
+    # JPL Horizons publishes these GMs for osculating elements:
+    # https://ssd.jpl.nasa.gov/ftp/xfr/gm_Horizons.pck
+    # This snapshot already uses DE440/441 and satellite-system solutions.
+    # Refresh it when adopting revised GMs and regenerate the table together.
     gm = parse_pck_file(ASSETS / "gm_Horizons.pck")
     epochs = list(daily_epochs())
     poles = ecliptic_poles(epochs)
@@ -371,7 +390,7 @@ def orbital_elements():
     return rows
 
 
-def format_cell(value):
+def format_cell(value: object) -> str:
     if value is None or (isinstance(value, Real) and isnan(value)):
         return "—"
     if isinstance(value, Real):
@@ -379,7 +398,9 @@ def format_cell(value):
     return str(value).replace("|", r"\|")
 
 
-def write_table(label, caption, headings, rows):
+def write_table(
+    label: str, caption: str, headings: Sequence[str], rows: Iterable[Sequence[object]]
+) -> None:
     body = [
         f":::{{table}} {caption}",
         f":name: tab:{label}",
@@ -391,7 +412,7 @@ def write_table(label, caption, headings, rows):
     (ASSETS / f"{label}.md").write_text("\n".join([*body, ":::", ""]), encoding="utf-8")
 
 
-def main():
+def main() -> None:
     orbits = orbital_elements()
     write_table(
         "planetary-mass-parameters",

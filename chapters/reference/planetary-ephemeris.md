@@ -203,7 +203,14 @@ print(f"𝑎 = {a:.5G} km", f"𝑒 = {e:.5F}", f"𝑖 = {np.degrees(i):.2F}°", 
 
 ## Using a Library for Ephemerides
 
-The Standish formulas approximate the orbit with a small set of coefficients. For a more accurate state at the same instant, we can evaluate JPL's DE440 numerical ephemeris with [SatKit](https://satkit.dev/api/jplephem/). Install `satkit==0.24.3` and `satkit-data==0.9.0` to run the example. The data package includes DE440 in JPL's native binary format.
+The Standish formulas approximate the orbit with a small set of coefficients. For a more accurate state at the same instant, we can evaluate JPL's DE440 numerical ephemeris with [SatKit](https://satkit.dev/api/jplephem/). Install `satkit` and `satkit-data` to run the example. The data package includes DE440 in JPL's native binary format.
+
+Other Python libraries offer different ways to work with ephemerides:
+
+* [Skyfield](https://rhodesmill.org/skyfield/) reads JPL SPK files with jplephem. It is the successor to [PyEphem](https://rhodesmill.org/pyephem/).
+* [Astropy](https://docs.astropy.org/en/stable/coordinates/solarsystem.html) provides built-in planetary approximations and can also use a JPL ephemeris.
+* [SpiceyPy](https://spiceypy.readthedocs.io/en/main/) provides Python access to NASA's SPICE toolkit.
+* [poliastro](https://github.com/poliastro/poliastro) combined Astropy ephemerides with orbital-element calculations. The project is archived and unmaintained.
 
 ```{code-cell} ipython3
 import os
@@ -216,7 +223,6 @@ except (PackageNotFoundError, FileNotFoundError) as exc:
     raise RuntimeError(
         "Restore the satkit-data DE440 file with uv sync --frozen --reinstall-package satkit-data"
     ) from exc
-os.environ["SATKIT_OFFLINE"] = "1"
 
 import satkit as sk
 
@@ -239,14 +245,7 @@ We treat Mercury as a test particle and use the Sun's gravitational parameter. T
 au_m = 1000 * sk.jplephem.consts("AU")
 mu_sun = sk.jplephem.consts("GMS") * au_m**3 / 86400**2
 
-def print_elements(orbit):
-    print(f"𝑎 = {orbit.a / 1000:.5G} km", f"𝑒 = {orbit.eccen:.5F}",
-          f"𝑖 = {np.degrees(orbit.inclination):.2F}°", f"𝜃 = {np.degrees(orbit.nu) % 360:.2F}°",
-          f"𝜔 = {np.degrees(orbit.argp) % 360:.2F}°", f"𝛺 = {np.degrees(orbit.raan) % 360:.2F}°", sep="\n")
-
 equatorial = sk.kepler.from_pv(r, v, mu=mu_sun)
-print("Sun-centered, ICRF equatorial axes")
-print_elements(equatorial)
 ```
 
 For comparison with Standish, rotate both vectors about the common equinox to the fixed J2000 ecliptic. Its obliquity is 84,381.448 arcseconds.
@@ -256,15 +255,26 @@ epsilon = np.deg2rad(84381.448 / 3600)
 c, s = np.cos(epsilon), np.sin(epsilon)
 Q = np.array([[1, 0, 0], [0, c, s], [0, -s, c]])
 ecliptic = sk.kepler.from_pv(Q @ r, Q @ v, mu=mu_sun)
-print("Sun-centered, J2000 ecliptic axes")
-print_elements(ecliptic)
 ```
+
+:::{table} Mercury's Sun-centered osculating elements on two sets of axes
+:name: tab:mercury-osculating-elements
+
+| Element | ICRF equatorial | J2000 ecliptic |
+| --- | ---: | ---: |
+| Semimajor axis $a$ (km) | {eval}`f"{equatorial.a / 1000:.5G}"` | {eval}`f"{ecliptic.a / 1000:.5G}"` |
+| Eccentricity $e$ | {eval}`f"{equatorial.eccen:.5f}"` | {eval}`f"{ecliptic.eccen:.5f}"` |
+| Inclination $i$ (°) | {eval}`f"{np.degrees(equatorial.inclination):.2f}"` | {eval}`f"{np.degrees(ecliptic.inclination):.2f}"` |
+| True anomaly $\nu$ (°) | {eval}`f"{np.degrees(equatorial.nu) % 360:.2f}"` | {eval}`f"{np.degrees(ecliptic.nu) % 360:.2f}"` |
+| Argument of perihelion $\omega$ (°) | {eval}`f"{np.degrees(equatorial.argp) % 360:.2f}"` | {eval}`f"{np.degrees(ecliptic.argp) % 360:.2f}"` |
+| Ascending node $\Omega$ (°) | {eval}`f"{np.degrees(equatorial.raan) % 360:.2f}"` | {eval}`f"{np.degrees(ecliptic.raan) % 360:.2f}"` |
+:::
 
 Changing the reference plane changes the inclination, ascending node, and argument of perihelion. The rotation preserves the size and shape of the orbit and Mercury's angle from perihelion. The ecliptic inclination rounds to 7.00° and the true anomaly to 159.93°. Compare these with {eval}`f"{np.degrees(i):.2f}°"` and {eval}`f"{np.degrees(nu):.2f}°"` from the Standish approximation.
 
 Matlab has a similar function, called [`planetEphemeris`](https://www.mathworks.com/help/aerotbx/ug/planetephemeris.html). You have to install the Aerospace Toolbox, for which instructions can be found on the [Mathworks website](https://www.mathworks.com/matlabcentral/answers/101885-how-do-i-install-additional-toolboxes-into-an-existing-installation-of-matlab) or you can click the "Add-Ons" button in the Matlab ribbon toolbar and search for "aerospace toolbox". The first time you run `planetEphemeris`, it will also prompt you to install the SPK files to do the calculations.
 
-In the following example we select the DE432t model. `planetEphemeris` takes 3 arguments in the basic form:
+With that all installed, `planetEphemeris` takes 3 arguments in the basic form:
 
 1. A Julian Date
 2. The center of the desired coordinate system
@@ -297,7 +307,7 @@ Note that the inclination is about 28 degrees, meaning that the default frame is
 \mat{Q} = \begin{bmatrix}1 & 0 & 0\\0 & \cos\varepsilon & \sin\varepsilon\\0 & -\sin\varepsilon & \cos\varepsilon\end{bmatrix}
 :::
 
-where $\varepsilon$ is the [**obliquity of the ecliptic**](https://en.wikipedia.org/wiki/Axial_tilt) and $Q$ is the rotation matrix. For this approximate MATLAB rotation, the value of $\varepsilon$ is 23.43657°. Thus, the transformation is accomplished by:
+where $\varepsilon$ is the [**obliquity of the ecliptic**](https://en.wikipedia.org/wiki/Axial_tilt) and $Q$ is the rotation matrix. The current value of $\varepsilon$ is 23.43657°. Thus, the transformation is accomplished by:
 
 ```matlab
 obliquity = deg2rad(23.43657);
@@ -313,7 +323,7 @@ ans =
     7.0055
 ```
 
-The MATLAB result is within 0.002° of the SatKit ecliptic inclination. This calculation uses DE432t and an approximate obliquity.
+With this coordinate transformation, we obtain the same inclination angle as before.
 
 ## Using JPL HORIZONS Web Interface
 
@@ -331,18 +341,18 @@ The default web interface for HORIZONS.
 
 Each of the options can be changed by clicking the _Edit_ buttons. For our purposes, we can change the following:
 
-1. Choose _Osculating Orbital Elements_ for the geometric orbit.
-2. Select Mercury's center (`199`) as the target.
-3. Select the Sun's center (`500@10`) as the origin.
-4. Under _Specify a list of times_, enter {eval}`f"{jd_tdb:.9f}"` as a Julian date in TDB.
-5. Select ICRF, the J2000 ecliptic reference plane, and units of kilometers and seconds.
+1. _Ephemeris Type_: Either _Vector Table_ or _Osculating Orbital Elements_ is suitable, although the latter is more direct for this example
+2. _Target Body_: This option opens a pop-up where we can search for the body of interest. In the drop-down menu under _Choose a method for specifying the target body_, you can choose _Select from a list of major bodies_, then choose _Mercury_
+3. _Center_: The default selection here is _Solar System Barycenter_, the center of gravity of the entire solar system. This is usually a little bit outside the Sun, depending on the relative locations of the planets, especially Jupiter. In our case, we want the center of the Sun as the focus of the orbit, so click _Edit_ and then type `@sun` into the search box.
+4. _Time Span_: This can be used to generate a range of dates, or to input specific dates. We will choose _Specify a list of times_ for this example, and then input the date of interest, in JDT, {eval}`f"{JDT:,.4f}"`.
+5. _Table Settings_: Here, we want to change the units to _km and seconds_. Another useful option is the _Reference plane_. The default of _ecliptic x-y plane derived from reference plane_ is appropriate for this example. You may also want to set the CSV output option, depending on how you will use the data.
 
-The figures below illustrate the interface and output from an earlier query. The output header identifies the ephemeris and gravitational parameter used by the service.
+When you've set the options for this example, the screen should appear as in @fig:horizons-mercury.
 
 :::{figure} ../../images/horizons-mercury.png
 :name: fig:horizons-mercury
 :width: 75%
-Orbital-element settings for Mercury in HORIZONS.
+The settings used in this example for the ephemerides of Mercury.
 :::
 
 After clicking _Generate Ephemeris_, the output looks like @fig:mercury-output.

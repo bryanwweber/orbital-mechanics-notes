@@ -29,7 +29,7 @@ Migrate the Mercury cells first, then port the generator with the same installed
 Use the published `satkit-data==0.9.0` wheel. It contains `satkit_data/data/linux_p1550p2650.440` in SatKit’s native JPL format, covering both the Mercury example and the table’s full 1849–2150 interval. A wheel inspection found **102,272,352 bytes** and SHA-256 `29915576d0a6555766b99485ac3056ee415e86df4fce282611c31afb329ad062` for this file, identical to JPL’s DE440 distribution. The wheel includes additional gravity and Earth-orientation files. The book uses only its DE440 resource and the generator’s existing `gm_Horizons.pck`. [Published wheel](https://pypi.org/project/satkit-data/0.9.0/#files), [JPL DE440 distribution](https://ssd.jpl.nasa.gov/ftp/eph/planets/Linux/de440/)
 
 1. Declare both releases in `pyproject.toml` and record their distribution hashes in `uv.lock`. The normal `uv sync --frozen --python 3.15` installs the data with the executable book environment. An offline wheelhouse can supply the same locked distributions. Document the two package names for readers running the example outside the book environment.
-2. Use the setup below at the start of the Mercury example and the generator, before the first JPL query. SatKit 0.24.3 dropped automatic discovery of the `satkit-data` package. Looking up its resource in Python gives SatKit an absolute path regardless of working directory or platform. Enabling offline mode makes a missing resource a setup error. A fresh kernel picks up a change of ephemeris. [SatKit migration notes](https://satkit.dev/migration/), [versioned data settings](https://github.com/ssmichael1/satkit/blob/v0.24.3/docs/getting-started/datadirs.md)
+2. Use the setup below at the start of the Mercury example and the generator, before the first JPL query. SatKit 0.24.3 dropped automatic discovery of the `satkit-data` package. Looking up its resource in Python gives SatKit an absolute path regardless of working directory or platform. Resolving the installed path before the first query reports missing data without changing SatKit’s update settings. A fresh kernel picks up a change of ephemeris. [SatKit migration notes](https://satkit.dev/migration/), [versioned data settings](https://github.com/ssmichael1/satkit/blob/v0.24.3/docs/getting-started/datadirs.md)
 
 ```python
 import os
@@ -39,7 +39,6 @@ kernel = distribution("satkit-data").locate_file(
     "satkit_data/data/linux_p1550p2650.440"
 )
 os.environ["SATKIT_JPLEPHEM_FILE"] = str(kernel.resolve(strict=True))
-os.environ["SATKIT_OFFLINE"] = "1"
 ```
 
 On a missing distribution or damaged installation, identify the package and recommend `uv sync --frozen --reinstall-package satkit-data`. For an upgrade, verify the wheel still contains the expected file and check its digest and numerical baselines. Package installation handles delivery for authoring, preview and deployment alike.

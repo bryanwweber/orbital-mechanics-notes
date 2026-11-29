@@ -4,6 +4,12 @@ Avoid modifying files in the `chapters` folder, those contain the text of the bo
 
 The rendered book is available on <http://localhost:3000> so you can inspect pages.
 
+## Editing worked examples
+
+Preserve the surrounding explanations, alternative methods, and independent examples when replacing a library. Keep package version pins in project metadata and installation instructions. Use native MyST tables with inline computed values when readers need to compare results.
+
+Type-annotate Python functions in chapter utilities. Give scientific coefficients descriptive names and cite the exact source. Explain the origin of historical conventions and document when a checked-in dataset needs refreshing.
+
 ## Repository overview
 
 This repository contains the Orbital Mechanics & Astrodynamics textbook,
