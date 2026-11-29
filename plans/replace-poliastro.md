@@ -133,3 +133,11 @@ All ten rows changed in at least one printed column. Holding the reader and gene
 | Pluto | +6.05799 |
 
 At the Mercury chapter's UTC instant, SatKit and the independent DE440s reader agreed to 1.53 m in heliocentric position and 1.09 × 10⁻⁶ m/s in velocity. All six elements passed the limits above on both sets of axes. Sample epochs at the endpoints, the 1972 transition, leap-second boundaries, and J2000 agreed within 41 µs in TDB. The maximum absolute difference in an ecliptic pole component at those dates was 2.59 × 10⁻¹².
+
+### Cross-check with the original DE442 model
+
+The archived `de442s.bsp` identifies `de442.bsp` as its parent and its segments as `DE-0442LE-0442`. Running the original Skyfield generator with JPL's full SPK reproduced all 70 unrounded aggregates exactly across the original 109,601 daily epochs. The final UTC midnight falls about 69 seconds beyond the short SPK's advertised TDB endpoint. The full SPK covers that sample. [JPL full and short SPKs](https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/)
+
+For an independent SatKit check, we converted JPL's header and all 11 DE442 ASCII coefficient files to native binary with JPL's `asc2eph.f` (`NRECL = 4`). SatKit 0.24.3 opened the file through `SATKIT_JPLEPHEM_FILE` and returned 442 for `DENUM`. It spans JD 2287184.5–2688976.5 TDB. At the midpoint of each of the 12,556 coefficient records, the maximum differences from the full SPK across the nine planetary barycenters, the Sun, and the geocentric Moon were 0.030 m in position and 3.13 × 10⁻⁸ m/s in velocity. [JPL DE442 coefficients](https://ssd.jpl.nasa.gov/ftp/eph/planets/ascii/de442/), [JPL converter](https://ssd.jpl.nasa.gov/ftp/eph/planets/fortran/asc2eph.f)
+
+Using native DE442 in the migrated generator, all 70 aggregates passed the same-model limits against the original DE442s table before rounding. The largest differences were 0.021 m across the three distance columns, 4.52 × 10⁻¹⁰ days in period, 1.14 × 10⁻¹³ km/s in speed, 1.03 × 10⁻¹⁵ in eccentricity and 8.79 × 10⁻¹¹° in inclination. At the Mercury example's epoch the ecliptic inclination and true anomaly still rounded to 7.00° and 159.93°.
