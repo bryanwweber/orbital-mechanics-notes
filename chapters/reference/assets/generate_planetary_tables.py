@@ -4,28 +4,21 @@ From the book root, run:
     uv run python chapters/reference/assets/generate_planetary_tables.py
 """
 
+import os
 import re
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
+from importlib.metadata import PackageNotFoundError, distribution
 from io import StringIO
 from math import isnan
 from numbers import Real
 from pathlib import Path
 from textwrap import dedent
-from typing import TypedDict
 
 import numpy as np
 import pandas as pd
 import pint_pandas
-from dateutil import tz
-from dateutil.rrule import DAILY, rrule
-from numpy import typing as npt
+import satkit as sk
 from pint import UnitRegistry, set_application_registry
-from skyfield.data.iers import build_timescale_arrays, parse_dut1_from_finals_all
-from skyfield.elementslib import OsculatingElements
-from skyfield.framelib import ecliptic_frame
-from skyfield.iokit import load_file
-from skyfield.timelib import Timescale
-from skyfield.units import Distance, Velocity
 
 ASSETS = Path(__file__).resolve().parent
 
@@ -247,34 +240,6 @@ def radius_parameters():
     return all_planets_df.itertuples(name=None)
 
 
-CelestialObject = TypedDict(
-    "CelestialObject",
-    {
-        "Celestial Body": str,
-        "Semi-Major Axis (km)": float,
-        "Perihelion (km)": float,
-        "Aphelion (km)": float,
-        "Period (days)": float,
-        "Velocity (km/s)": float,
-        "Eccentricity": float,
-        "Inclination (degrees)": float,
-    },
-)
-
-
-def create_celestial_object(name: str, elems: OsculatingElements) -> CelestialObject:
-    return {
-        "Celestial Body": name,
-        "Semi-Major Axis (km)": np.average(elems.semi_major_axis.km),
-        "Perihelion (km)": np.average(elems.periapsis_distance.km),
-        "Aphelion (km)": np.average(elems.apoapsis_distance.km),
-        "Period (days)": np.average(elems.period_in_days),
-        "Velocity (km/s)": np.sqrt(elems._mu / np.average(elems.semi_major_axis.km)),
-        "Eccentricity": np.average(elems.eccentricity),
-        "Inclination (degrees)": np.average(elems.inclination.degrees),
-    }
-
-
 def parse_pck_file(filename: Path) -> dict[int | None, float]:
     m = re.compile(
         r"^\s+BODY(?P<identifier>\d+)_GM\s+=\s+\(\s*(?P<value>[\d.E+-]+)\s*\)$"
@@ -306,56 +271,104 @@ def parse_pck_file(filename: Path) -> dict[int | None, float]:
     return GM_dict
 
 
-def orbital_elements():
-    GM_dict = parse_pck_file(ASSETS / "gm_Horizons.pck")
-    planets = load_file(ASSETS / "de442s.bsp")
-    with ASSETS.joinpath("finals2000A.all").open("rb") as f:
-        utc_mjd, dut1 = parse_dut1_from_finals_all(f)
-    daily_tt, daily_delta_t, leap_dates, leap_offsets = build_timescale_arrays(
-        utc_mjd, dut1
-    )
-    ts = Timescale((daily_tt, daily_delta_t), leap_dates, leap_offsets)
+def daily_epochs():
+    day = datetime(1849, 12, 26, tzinfo=UTC)
+    while day <= datetime(2150, 1, 22, tzinfo=UTC):
+        if day.year < 1972:
+            # Historical table convention: TT minus the calendar label is 42.184 s.
+            yield sk.time.from_jd(
+                day.toordinal() + 1721424.5, sk.timescale.TT
+            ) + sk.duration.from_seconds(42.184)
+        else:
+            yield sk.time.from_datetime(day)
+        day += timedelta(days=1)
 
-    start_date = datetime(1849, 12, 26, tzinfo=tz.UTC)
-    end_date = datetime(2150, 1, 22, tzinfo=tz.UTC)
-    dates: list[datetime] = list(rrule(DAILY, dtstart=start_date, until=end_date))
-    t = ts.from_datetimes(dates)
-    ecliptic_frame_dates: npt.NDArray = ecliptic_frame.rotation_at(t)
 
-    planet_raw_data: list[CelestialObject] = []
-    for planet_name, center in (
-        ("Mercury", "Sun"),
-        ("Venus", "Sun"),
-        ("Earth", "Sun"),
-        ("Moon", "Earth"),
-        ("Mars", "Sun"),
-        ("Jupiter", "Sun"),
-        ("Saturn", "Sun"),
-        ("Uranus", "Sun"),
-        ("Neptune", "Sun"),
-        ("Pluto", "Sun"),
-    ):
-        planet = (planet_name + " Barycenter") if planet_name != "Moon" else planet_name
-        position = (planets[planet] - planets[center]).at(t)
-
-        # This is broken for vectors of times and the ecliptic frame matrix, see
-        # https://github.com/skyfielders/python-skyfield/issues/655#issuecomment-960377889
-        # elems = osculating_elements_of(position, ecliptic_frame)
-
-        # So we have to do things manually
-        elems = OsculatingElements(
-            Distance(np.einsum("mnr,nr->mr", ecliptic_frame_dates, position.xyz.au)),
-            Velocity(
-                np.einsum(
-                    "mnr,nr->mr", ecliptic_frame_dates, position.velocity.au_per_d
-                )
+def ecliptic_poles(epochs):
+    # IAU 2006 Fukushima-Williams bias and precession (ERFA pfw06).
+    centuries = (
+        np.array([t.to_mjd(sk.timescale.TT) for t in epochs]) - 51544.5
+    ) / 36525
+    gamma, phi = [
+        np.deg2rad(np.polynomial.polynomial.polyval(centuries, coefficients) / 3600)
+        for coefficients in (
+            (-0.052928, 10.556378, 0.4932044, -0.00031238, -0.000002788, 0.0000000260),
+            (
+                84381.412819,
+                -46.811016,
+                0.0511268,
+                0.00053289,
+                -0.000000440,
+                -0.0000000176,
             ),
-            position.t,
-            GM_dict[position.center] + GM_dict[position.target],
         )
-        planet_raw_data.append(create_celestial_object(planet_name, elems))
+    ]
+    return np.column_stack(
+        (np.sin(phi) * np.sin(gamma), -np.sin(phi) * np.cos(gamma), np.cos(phi))
+    )
 
-    return [tuple(body.values()) for body in planet_raw_data]
+
+def orbital_elements():
+    try:
+        kernel = distribution("satkit-data").locate_file(
+            "satkit_data/data/linux_p1550p2650.440"
+        )
+        os.environ["SATKIT_JPLEPHEM_FILE"] = str(kernel.resolve(strict=True))
+    except (PackageNotFoundError, FileNotFoundError) as exc:
+        raise RuntimeError(
+            "Restore the satkit-data DE440 file with "
+            "uv sync --frozen --reinstall-package satkit-data"
+        ) from exc
+    os.environ["SATKIT_OFFLINE"] = "1"
+    gm = parse_pck_file(ASSETS / "gm_Horizons.pck")
+    epochs = list(daily_epochs())
+    poles = ecliptic_poles(epochs)
+    sun_states = np.array(
+        [sk.jplephem.barycentric_state(sk.solarsystem.Sun, t) for t in epochs]
+    )
+    rows = []
+    for name, body, naif_id in (
+        ("Mercury", sk.solarsystem.Mercury, 1),
+        ("Venus", sk.solarsystem.Venus, 2),
+        ("Earth", sk.solarsystem.EMB, 3),
+        ("Moon", sk.solarsystem.Moon, 301),
+        ("Mars", sk.solarsystem.Mars, 4),
+        ("Jupiter", sk.solarsystem.Jupiter, 5),
+        ("Saturn", sk.solarsystem.Saturn, 6),
+        ("Uranus", sk.solarsystem.Uranus, 7),
+        ("Neptune", sk.solarsystem.Neptune, 8),
+        ("Pluto", sk.solarsystem.Pluto, 9),
+    ):
+        if name == "Moon":
+            states = np.array([sk.jplephem.geocentric_state(body, t) for t in epochs])
+            mu = gm[399] + gm[naif_id]
+        else:
+            states = (
+                np.array([sk.jplephem.barycentric_state(body, t) for t in epochs])
+                - sun_states
+            )
+            mu = gm[10] + gm[naif_id]
+
+        normals = np.cross(states[:, 0], states[:, 1])
+        inclinations = np.arctan2(
+            np.linalg.norm(np.cross(normals, poles), axis=1),
+            np.sum(normals * poles, axis=1),
+        )
+        elements = [sk.kepler.from_pv(r, v, mu=mu * 1e9) for r, v in states]
+        a = np.mean([el.a for el in elements]) / 1000
+        rows.append(
+            (
+                name,
+                a,
+                np.mean([el.periapsis for el in elements]) / 1000,
+                np.mean([el.apoapsis for el in elements]) / 1000,
+                np.mean([el.period for el in elements]) / 86400,
+                np.sqrt(mu / a),
+                np.mean([el.eccen for el in elements]),
+                np.degrees(np.mean(inclinations)),
+            )
+        )
+    return rows
 
 
 def format_cell(value):

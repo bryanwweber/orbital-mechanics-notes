@@ -67,11 +67,11 @@ The theme's public assets include Thebe bundles. Presence of those files does no
 
 ### 3.3 Native dependencies and build risks
 
-The root Python environment includes NumPy, SciPy, Matplotlib, pandas, Astropy, Pint, pint-pandas, poliastro, Skyfield, SymPy, Plotly, Bokeh, pyproj, uncertainties, and authoring tools. A browser environment should contain only the packages needed for enabled examples.
+The root Python environment includes NumPy, SciPy, Matplotlib, pandas, SatKit, satkit-data, Pint, pint-pandas, SymPy, Plotly, Bokeh, pyproj, uncertainties, and authoring tools. A browser environment should contain only the packages needed for enabled examples.
 
 The native root Python constraint is `>=3.10,<3.14`; the local `render-svg` package requires Python 3.13 or newer. Browser Python comes from the chosen Pyodide release and may differ. These are separate compatibility problems: validate browser examples against that runtime, and choose a compatible native interpreter/workspace installation strategy for builds.
 
-The local poliastro fork depends on Numba, Astropy, astroquery, jplephem, and other scientific packages. Its native dependency resolution is not evidence of browser support. In particular, Numba-dependent paths require an explicit compatibility decision; do not work around dependency resolution with an untested no-op shim.
+The [native ephemeris migration](replace-poliastro.md) uses SatKit and a packaged DE440 kernel. Browser execution needs a compatible WebAssembly wheel and a tested way to provision its data.
 
 The existing GitHub Actions workflow installs Python 3.12 and still invokes `jupyter-book build`, publishing `_build/html`. This does not match the documented MyST CLI workflow. Reconcile and verify publishing as a separate prerequisite for a production launch; do not assume a successful local preview means GitHub Pages will contain runnable assets.
 
@@ -175,7 +175,7 @@ Static analysis cannot prove dynamic Python dependencies or side effects. Use it
 
 Begin with Hohmann plus one numerical/plot page. Treat the other rows as subsequent candidates, not a commitment that they already pass.
 
-Known later investigations include `chapters/reference/planetary-ephemeris.md` for Astropy/poliastro, `chapters/reference/planetary-parameters.md` for Skyfield and `de442s.bsp`, `chapters/orbital-maneuvers/plane-change-maneuvers.md` for Bokeh/pyproj/map tiles, and `chapters/the-n-body-problem/lagrange-points.md` for animations. The orbit-equation hyperbola page imports `hyperbolic_trajectory`; resolve its actual module path and packaging before making that page executable.
+Known later investigations include `chapters/reference/planetary-ephemeris.md` for SatKit, `chapters/reference/planetary-parameters.md` for static tables generated from DE440, `chapters/orbital-maneuvers/plane-change-maneuvers.md` for Bokeh/pyproj/map tiles, and `chapters/the-n-body-problem/lagrange-points.md` for animations. The orbit-equation hyperbola page imports `hyperbolic_trajectory`; resolve its actual module path and packaging before making that page executable.
 
 ## 7. Browser environment and reproducibility
 
@@ -208,9 +208,7 @@ Package availability and exact compatible versions must be established from the 
 
 ### 7.3 Astronomy and native-package decisions
 
-Test Astropy's required coordinate and time operations with the actual browser build, including optional data access. Test Pint/pint-pandas compatibility as a pair. Test Skyfield together with jplephem, its time data, and a bounded ephemeris fixture. Test pyproj with the specific coordinate transformation and required projection data.
-
-For poliastro, first trace which functions the book uses and where Numba or unsupported native features enter. Possible outcomes are a verified compatible package build, a separately maintained browser-specific implementation reviewed for numerical equivalence, an approved chapter refactor to supported APIs, or a static/native-only page. A replacement scientific algorithm is a substantive book change and requires its own review. Do not edit the vendored fork or silently substitute algorithms.
+Test SatKit state and time operations with the selected browser wheel and a bounded ephemeris fixture. Test Pint/pint-pandas compatibility as a pair. Test pyproj with the specific coordinate transformation and required projection data.
 
 Keep JupyterLab, render-svg, CLI tools, Blender, and publishing-only dependencies out of browser profiles. Neither `uv.lock` nor `bun.lock` alone locks the browser Python environment; retain both existing locks and add explicit browser-environment provenance.
 
@@ -535,7 +533,7 @@ Exit when all audited A–C pages are enabled or have documented specific blocke
 
 ### Milestone 6: Advanced investigations
 
-Independently evaluate local modules/datasets, Astropy/Pint/Skyfield, poliastro replacement/support, interactive plots/widgets, animations, and live inline prose updates. Each feature needs a focused spike and separate acceptance criteria.
+Independently evaluate local modules/datasets, Pint and SatKit ephemeris support, interactive plots/widgets, animations, and live inline prose updates. Each feature needs a focused spike and separate acceptance criteria.
 
 This milestone is optional for the initial release. Maintain a visible backlog rather than blocking all interactive Python on the most difficult package.
 
@@ -548,7 +546,7 @@ This milestone is optional for the initial release. Maintain a visible backlog r
 | Enabling Lite executes publishing cells       | Unexpected downloads, writes, or failures           | Per-page audit and explicit execution policy                    |
 | Inline prose remains fixed                    | Reader mistakes published values for edited results | Label published/live values and provide a live panel            |
 | Hidden setup is stripped                      | Visible code fails with missing names               | Inspect serialized notebook and retain reviewed prerequisites   |
-| Numba/poliastro or native dependencies fail   | Astronomy pages cannot run                          | Defer, use a reviewed alternative, or retain native-only status |
+| SatKit or other native dependencies fail      | Astronomy pages cannot run                          | Defer, use a reviewed alternative, or retain native-only status |
 | Large data/plots exhaust memory               | Browser tab crashes                                 | Small fixtures, bounded output, workload limits, device testing |
 | Stop only queues a message                    | Infinite loop never stops                           | Real interrupt or tested worker/kernel termination              |
 | Host lacks isolation headers                  | Shared-buffer interrupts unavailable                | Baseline termination fallback; no header assumption             |

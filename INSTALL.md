@@ -17,8 +17,11 @@ of `mystmd` and `myst-theme` are not required.
    uv sync --frozen --python 3.15
    ```
 
-   The book targets Python 3.15. This version satisfies the requirements of all
-   uv workspace members, including the local SVG renderer and poliastro fork.
+   The book targets Python 3.15. The workspace includes the local SVG renderer.
+   The frozen install supplies SatKit 0.24.3 and the DE440 ephemeris in
+   satkit-data 0.9.0. Outside the workspace, install both of these versions.
+   To restore a missing kernel, run `uv sync --frozen --reinstall-package satkit-data`
+   and restart the Python kernel.
 
 3. Preview the book with live reload:
 

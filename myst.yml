@@ -34,7 +34,6 @@ project:
     - .venv
     - .pytest_cache
     - INSTALL.md
-    - vendor
     - Project.toml
     - Manifest.toml
     - TODO.md

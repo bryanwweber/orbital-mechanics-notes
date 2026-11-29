@@ -11,7 +11,7 @@ Migrate the Mercury cells first, then port the generator with the same installed
 - [Planetary Ephemeris](../chapters/reference/planetary-ephemeris.md) is the only chapter with poliastro imports. The library example converts a timezone-aware `datetime` through Astropy, selects its `jpl` ephemeris, gets Mercury's state with `Ephem.from_body`, and obtains six elements through `Orbit.from_ephem`. It uses `Planes` to switch from equatorial to ecliptic axes and finally specifies `attractor=Sun` to change the origin. The Standish, MATLAB, and Horizons examples provide comparisons.
 - The first two legacy orbit calculations pass a solar-system-barycentric state to a method that assumes its input is relative to the attractor. The example therefore uses a Sun-centered force model with barycentric position and velocity until its final calculation. In the installed Astropy 8.0.2 used during the investigation, the `jpl` alias selects DE430. The migration selects DE440 explicitly and computes both sets of elements from the same Sun-relative state. Show the origin change with geometric vectors so readers can see what the subtraction does.
 - [Planetary Parameters](../chapters/reference/planetary-parameters.md) includes checked-in MyST tables. Its [table generator](../chapters/reference/assets/generate_planetary_tables.py) uses Skyfield 1.55 as locked, DE442s, a local IERS file, and gravitational parameters from a local Horizons PCK. It samples daily from December 1849 to January 2150, uses planet-system barycenters relative to the Sun and the Moon relative to Earth, rotates states into the ecliptic of date, and uses the sum of the two bodies' gravitational parameters. The Mercury chapter example has a single epoch, fixed J2000 axes, and a Sun-only test-particle convention.
-- [Project dependencies](../pyproject.toml) declare the editable poliastro workspace dependency and the `vendor/*` workspace member glob. [Submodule metadata](../.gitmodules) points to the author's fork. The lint, PR preview, and deployment checkouts fetch submodules recursively. Upstream poliastro was archived in October 2023. [Upstream archival announcement](https://github.com/poliastro/poliastro/issues/1640)
+- [Project dependencies](../pyproject.toml) declare the editable poliastro workspace dependency and the `vendor/*` workspace member glob. [Original submodule metadata](https://github.com/bryanwweber/orbital-mechanics-notes/blob/540b3216e4fbbd46c5850d12ebd3b9814dd518d4/.gitmodules) points to the author's fork. The lint, PR preview, and deployment checkouts fetch submodules recursively. Upstream poliastro was archived in October 2023. [Upstream archival announcement](https://github.com/poliastro/poliastro/issues/1640)
 
 ## Alternatives considered
 
@@ -118,3 +118,36 @@ Reading the same DE440 model with Skyfield 1.55 and its original frame calculati
 2. Once removal is approved, verify the submodule is clean, record its gitlink revision, remove the gitlink and sole `.gitmodules` entry, and remove recursive checkout from `lint.yml`, `pr-publish.yml` and `deploy-book.yml`. Update the workspace descriptions in `AGENTS.md` and `INSTALL.md`. Point the [Pyodide plan](pyodide-support.md) to the native replacement. Browser execution requires a separate compatible wheel and data-access check.
 3. From a fresh checkout without initialized submodules, run `uv lock --check` and `uv sync --frozen --python 3.15`. Run the Mercury cells from the chapter and repository directories and execute the generator from the repository root. Use a fresh process, block network access after package installation and point SatKit’s data directory at an empty test location. Verify both consumers read DE440 from the installed distribution, leave the test location empty and meet the numerical checks with PyERFA unavailable. In a disposable installation, exercise a missing package and a missing kernel and verify the recovery instruction.
 4. Run scoped Markdown and workflow lint, then `uv run --frozen bun run book:build --strict --ci` and `bun run book:check-urls`. Inspect both reference pages for printed units, figures, anchors and working URLs. Run the migrated generator twice in a disposable checkout. Require identical output on the second run and review the first against all three checked-in tables. Search tracked code, notebooks, chapter prose, metadata and the lockfile for both legacy libraries. Confirm that neither is required for a frozen install, a strict build or regeneration. Release the chapter, generator, reviewed tables, lockfile and data dependency changes together so a revert restores a matching set.
+
+## Implementation verification
+
+The original generator, its DE442s and IERS files, and its frozen Python environment are available at book revision `540b3216e4fbbd46c5850d12ebd3b9814dd518d4`. Its poliastro gitlink was `fe7a853e142145065ca63885d0103f3452ad6434`. The original generator reproduced all three published tables byte for byte. A second run used Skyfield 1.55 and the DE440s SPK with the original generator, dates, frame and GM values.
+
+On Python 3.15.2 the maximum absolute differences between the migrated generator and that DE440s reference, before formatting, were:
+
+| Column | Maximum absolute difference |
+| --- | ---: |
+| Semimajor axis | 0.0000191 km |
+| Perihelion | 0.0000210 km |
+| Aphelion | 0.0000201 km |
+| Period | 4.66 × 10⁻¹⁰ days |
+| Velocity | 1.14 × 10⁻¹³ km/s |
+| Eccentricity | 1.00 × 10⁻¹⁵ |
+| Inclination | 8.79 × 10⁻¹¹° |
+
+All ten rows changed in at least one printed column. Holding the reader and generator fixed isolates the effect of switching kernels. The changes in mean semimajor axis below come from the two Skyfield runs, before publication rounding.
+
+| Body | DE440s minus DE442s (km) |
+| --- | ---: |
+| Mercury | +1.9215e-05 |
+| Venus | +2.69711e-06 |
+| Earth | -8.34465e-07 |
+| Moon | -2.80378e-05 |
+| Mars | -0.00724322 |
+| Jupiter | +0.0514117 |
+| Saturn | +0.0658615 |
+| Uranus | +491.251 |
+| Neptune | -232.877 |
+| Pluto | +6.05799 |
+
+At the Mercury chapter's UTC instant, SatKit and the independent DE440s reader agreed to 1.53 m in heliocentric position and 1.09 × 10⁻⁶ m/s in velocity. All six elements passed the limits above on both sets of axes. Sample epochs at the endpoints, the 1972 transition, leap-second boundaries, and J2000 agreed within 41 µs in TDB. The maximum absolute difference in an ecliptic pole component at those dates was 2.59 × 10⁻¹².

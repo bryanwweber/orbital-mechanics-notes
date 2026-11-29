@@ -1,6 +1,6 @@
 # Orbital Mechanics Notes
 
-Avoid modifying files in the `chapters` folder, those contain the text of the book. Modifications to those files should be specifically approved. The `vendor` folder also contains code that should not be modified.
+Avoid modifying files in the `chapters` folder, those contain the text of the book. Modifications to those files should be specifically approved.
 
 The rendered book is available on <http://localhost:3000> so you can inspect pages.
 
@@ -53,8 +53,8 @@ The repository includes a `bin/math` executable.
 - `mise.toml` declares tools and lint, formatting, and Julia tasks.
 - Running a live server can be done with `mise run serve` for visualization tests
 - Python dependencies use `pyproject.toml` and `uv.lock`.
-- The uv workspace includes `plugins/render_svg` and `vendor/*`.
-  `vendor/poliastro` is a Git submodule pointing to the author's fork.
+- The uv workspace includes the local SVG renderer in `plugins/render_svg`.
+  The ephemeris examples read DE440 from the installed `satkit-data` wheel.
 - JavaScript dependencies use `package.json` and `bun.lock`.
 - Julia dependencies use `Project.toml` and `Manifest.toml`.
 
