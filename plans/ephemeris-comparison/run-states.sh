@@ -8,14 +8,14 @@ fi
 model=$1
 native=$(realpath "$2")
 output=$3
-plans=$(cd "$(dirname "$0")/.." && pwd)
+comparison_dir=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$output"
 
 export SATKIT_OFFLINE=1 OPENBLAS_NUM_THREADS=1
-uv run "$plans/ephemeris-comparison/native-de-to-spk.py" \
+uv run "$comparison_dir/native-de-to-spk.py" \
     "$native" "$output/native-de$model.bsp" "$output/de${model}_coefficients.csv"
 
-script="$plans/compare-jpl-ephemerides.py"
+script="$comparison_dir/compare-jpl-ephemerides.py"
 for mode in calendar tdb-midnight; do
     SATKIT_JPLEPHEM_FILE="$native" uv run "$script" satkit "$model" "$mode" "$output"
     uv run "$script" skyfield "$model" "$mode" "$output" \

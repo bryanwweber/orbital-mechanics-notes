@@ -40,7 +40,7 @@ speed a half-microsecond epoch offset can account for about 3 cm.
 The comparison also includes numerical differences from Chebyshev
 evaluation, unit conversions, and origin subtraction. The prescribed
 grid does not force the libraries' internal interpolation epochs to
-be bitwise equal. [Source trace](../jpl-ephemeris-source-trace.md)
+be bitwise equal. [Source trace](jpl-ephemeris-source-trace.md)
 
 ## Identical coefficients
 
@@ -63,7 +63,7 @@ Earth-to-Moon segment directly. The generated kernel contains the
 eleven series used here. Its Earth-relative lunar segment is accessed
 directly because the kernel has no separate SSB-to-Earth chain.
 [Compiler-independent converter](native-de-to-spk.py) ·
-[Comparison script](../compare-jpl-ephemerides.py)
+[Comparison script](compare-jpl-ephemerides.py)
 
 ## Reproduce
 
@@ -120,4 +120,4 @@ at JD 2688976.50.
 
 The earlier independent DE440 orbital-element run used JPL's published
 SPK and native binary. Its script, method, and CSVs document the
-separate element comparison. [Orbital-element comparison](../de440-de442-comparison.md)
+separate element comparison. [Orbital-element comparison](de440-de442-comparison.md)

@@ -16,7 +16,7 @@ barycenters relative to the Sun and the Moon relative to Earth's center.
    Chebyshev basis values and their derivatives and sums the coefficient
    terms. Skyfield delegates type-2 SPK interpolation to jplephem, which
    uses a backward Clenshaw recurrence and its differentiated form.
-   [Source trace](../jpl-ephemeris-source-trace.md)
+   [Source trace](jpl-ephemeris-source-trace.md)
 2. **Reproduce the starting comparison.** The original script used the
    published SPKs and the native DE binaries, a common TDB input derived
    from SatKit, and a Skyfield ecliptic-of-date rotation for both paths.
@@ -38,7 +38,7 @@ barycenters relative to the Sun and the Moon relative to Earth's center.
    respectively. All 70 mean table values again agreed to 12
    significant digits in each run. The largest mean orbital-distance
    differences were 3.815 mm and 2.861 mm, respectively.
-   [Independent element comparison](../de440-de442-comparison.md)
+   [Independent element comparison](de440-de442-comparison.md)
 
 ## Timing and the direct state comparison
 

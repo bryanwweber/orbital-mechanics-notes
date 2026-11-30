@@ -15,7 +15,7 @@ coefficient layout changes from planetary blocks within a single
 native record to separate SPK segments. The lunar SPK segment copies
 the Earth-relative series directly, so Skyfield can evaluate that
 segment without the published SPK's EMB chain. Both paths stop at
-ICRF position and velocity. [Direct state comparison](ephemeris-comparison/README.md)
+ICRF position and velocity. [Direct state comparison](README.md)
 
 ## Independent DE440 element rerun
 

@@ -8,7 +8,7 @@ parameters from the book's Horizons PCK. Skyfield uses jplephem 2.24
 to read the SPK. [Source trace](jpl-ephemeris-source-trace.md)
 
 For the direct position and velocity comparison using bitwise-identical
-coefficient payloads, see the [DE440 and DE442 state study](ephemeris-comparison/README.md).
+coefficient payloads, see the [DE440 and DE442 state study](README.md).
 
 ## Results
 
@@ -87,7 +87,7 @@ curl -fSL https://ssd.jpl.nasa.gov/ftp/eph/planets/Linux/de440/linux_p1550p2650.
     -o "$data/linux_p1550p2650.440"
 
 pck=chapters/reference/assets/gm_Horizons.pck
-script=plans/compare-jpl-ephemerides.py
+script=plans/ephemeris-comparison/compare-jpl-ephemerides.py
 export SATKIT_OFFLINE=1 OPENBLAS_NUM_THREADS=1
 for mode in calendar tdb-midnight; do
     SATKIT_JPLEPHEM_FILE="$data/linux_p1550p2650.440" uv run \
@@ -101,6 +101,6 @@ done
 Each reader writes one NPZ per body containing the date labels, native
 frame states in km and km/s, and daily elements. The comparison writes
 `440_<mode>_states.csv`, `440_<mode>_daily_elements.csv`, and
-`440_<mode>_means.csv`. The independent element rerun covers DE440. Its [result CSVs](ephemeris-comparison/elements/) are recorded with this plan. PR 65
+`440_<mode>_means.csv`. The independent element rerun covers DE440. Its [result CSVs](elements/) are recorded with this plan. PR 65
 contains the earlier DE442 comparison under its shared-rotation
 procedure. [PR 65](https://github.com/bryanwweber/orbital-mechanics-notes/pull/65)
