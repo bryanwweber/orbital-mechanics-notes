@@ -1,8 +1,14 @@
 # Orbital Mechanics Notes
 
-Avoid modifying files in the `chapters` folder, those contain the text of the book. Modifications to those files should be specifically approved. The `vendor` folder also contains code that should not be modified.
+Avoid modifying files in the `chapters` folder, those contain the text of the book. Modifications to those files should be specifically approved.
 
 The rendered book is available on <http://localhost:3000> so you can inspect pages.
+
+## Editing worked examples
+
+Preserve the surrounding explanations, alternative methods, and independent examples when replacing a library. Keep package version pins in project metadata and installation instructions. Use native MyST tables with inline computed values when readers need to compare results.
+
+Type-annotate Python functions in chapter utilities using the least restrictive type the implementation needs. Use `Iterable` for inputs that are only traversed once. Give scientific coefficients descriptive names and cite the exact source. Explain the origin of historical conventions and document when a checked-in dataset needs refreshing.
 
 ## Repository overview
 
@@ -53,8 +59,11 @@ The repository includes a `bin/math` executable.
 - `mise.toml` declares tools and lint, formatting, and Julia tasks.
 - Running a live server can be done with `mise run serve` for visualization tests
 - Python dependencies use `pyproject.toml` and `uv.lock`.
-- The uv workspace includes `plugins/render_svg` and `vendor/*`.
-  `vendor/poliastro` is a Git submodule pointing to the author's fork.
+- The uv workspace includes the local SVG renderer in `plugins/render_svg`.
+  The ephemeris examples select DE440 by filename and use SatKit’s data directory.
+- Check executable chapters, scripts, notebooks, build commands, and optional
+  authoring workflows when auditing Python dependencies. MyST starts Jupyter
+  Server and IPython Kernel. JupyterLab is in the optional `lab` group.
 - JavaScript dependencies use `package.json` and `bun.lock`.
 - Julia dependencies use `Project.toml` and `Manifest.toml`.
 

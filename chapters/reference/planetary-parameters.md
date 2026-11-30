@@ -20,7 +20,9 @@ The data in @tab:planetary-radius-parameters come from @Archinal2018 and @Archin
 
 ## Planetary Orbital Elements
 
-The data in @tab:planetary-orbital-elements come from {cite:t}`Park2021` and {cite:t}`Rhodes2019`.
+For @tab:planetary-orbital-elements we use SatKit to sample JPL DE440 ({cite:t}`Park2021`) once per calendar day from December 26, 1849 through January 22, 2150, inclusive. Each solar orbit uses the planet-system barycenter, including the Earth–Moon barycenter for Earth. The lunar orbit uses the Moon relative to Earth's center. We sum the gravitational parameters of the two bodies from the Horizons planetary constants file (`gm_Horizons.pck`).
+
+The elements are daily osculating values averaged over the interval. Inclination is measured from the ecliptic of date using the [IAU 2006 Fukushima–Williams precession angles](https://github.com/liberfa/erfa/blob/master/src/pfw06.c). The velocity column gives the circular speed at the mean semimajor axis. Before 1972, the sampling convention places midnight 42.184 seconds later on the TT scale than the calendar label. Later samples use UTC midnight and assume no additional leap seconds beyond those known to the pinned SatKit release.
 
 :::{include} assets/planetary-orbital-elements.md
 :::

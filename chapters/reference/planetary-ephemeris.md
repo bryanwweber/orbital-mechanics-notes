@@ -203,75 +203,69 @@ print(f"𝑎 = {a:.5G} km", f"𝑒 = {e:.5F}", f"𝑖 = {np.degrees(i):.2F}°", 
 
 ## Using a Library for Ephemerides
 
-The formulas given in the last section are only approximate, with errors up to a few thousand kilometers, depending on the time interval and the particular planet of interest. JPL also produces much higher accuracy ephemerides (errors on the order of centimeters to a few kilometers) which are included in some specialized software. One example of such software available for Python is called [poliastro](https://docs.poliastro.space/en/stable/index.html), which we'll be using here. There are several other options as well:
+The Standish formulas approximate the orbit with a small set of coefficients. For a more accurate state at the same instant, we can evaluate JPL's DE440 numerical ephemeris with [SatKit](https://satkit.dev/api/jplephem/). SatKit downloads DE440 on the first query and reuses the local file on later runs.
 
-* [pyEphem](https://rhodesmill.org/pyephem/) (outdated and replaced by the next item)
-* [Skyfield](https://rhodesmill.org/skyfield/), which uses [jplephem](https://pypi.org/project/jplephem/) under the hood
-* [Astropy](https://www.astropy.org/) (also used by poliastro for some computations)
-* [SpiceyPy](https://spiceypy.readthedocs.io/en/main/)
+Other Python libraries offer different ways to work with ephemerides:
 
-All these libraries use either the [NASA SPICE database](https://naif.jpl.nasa.gov/naif/data.html), in the form of SPK files, or the [NASA/JPL HORIZONS database](https://ssd.jpl.nasa.gov/horizons/), which we'll also discuss in the next section.
-
-poliastro has a [number of methods](https://docs.poliastro.space/en/stable/quickstart.html#where-are-the-planets-computing-ephemerides) to produce ephemerides for the planets and also has a convenient interface to retrieve the classical orbital parameters, which is why I've selected it here. The two main methods are:
-
-* Lower-accuracy Astropy ephemerides, which rely on the [PyERFA](https://github.com/liberfa/pyerfa) library
-* Higher-accuracy JPL ephemerides using the SPICE files
-
-The Astropy ephemerides are included when poliastro is installed, while the JPL ephemerides require a separate download. We'll use the JPL ephemerides in this example. First, we need to determine a time at which the ephemerides should be calculated. poliastro requires an instance of the Astropy [`time.Time()`](https://docs.astropy.org/en/stable/time/) class to work, but we can create that using the `datetime` we set in the last section.
+* [Skyfield](https://rhodesmill.org/skyfield/) reads JPL SPK files with jplephem. It is the successor to [PyEphem](https://rhodesmill.org/pyephem/).
+* [Astropy](https://docs.astropy.org/en/stable/coordinates/solarsystem.html) provides built-in planetary approximations and can also use a JPL ephemeris.
+* [SpiceyPy](https://spiceypy.readthedocs.io/en/main/) provides Python access to NASA's SPICE toolkit.
+* [poliastro](https://github.com/poliastro/poliastro) combined Astropy ephemerides with orbital-element calculations. The project is archived and unmaintained.
 
 ```{code-cell} ipython3
-from astropy import time
-epoch = time.Time(T_eph)
+import os
+
+os.environ["SATKIT_JPLEPHEM_FILE"] = "linux_p1550p2650.440"
+
+import satkit as sk
+
+epoch = sk.time.from_datetime(T_eph)
+jd_tdb = epoch.to_jd(sk.timescale.TDB)
+print(f"JD {jd_tdb:.9f} TDB")
 ```
 
-Next, we will set Astropy to use the JPL ephemerides.
+SatKit converts our UTC instant to barycentric dynamical time (TDB) for the ephemeris. DE440 gives geometric positions and velocities relative to the solar-system barycenter, in meters and meters per second on ICRF equatorial axes. To find Mercury's orbit about the Sun, subtract the Sun's position **and** velocity at that same instant.
 
 ```{code-cell} ipython3
-:tags: [remove-output]
-from astropy.coordinates import solar_system_ephemeris
-solar_system_ephemeris.set("jpl")
+r_mercury, v_mercury = sk.jplephem.barycentric_state(sk.solarsystem.Mercury, epoch)
+r_sun, v_sun = sk.jplephem.barycentric_state(sk.solarsystem.Sun, epoch)
+r, v = r_mercury - r_sun, v_mercury - v_sun
 ```
 
-Then, we'll compute the ephemerides using poliastro.
+We treat Mercury as a test particle and use the Sun's gravitational parameter. The DE440 header gives this parameter in au³/day² and the astronomical unit in kilometers. We convert to m³/s² for SatKit.
 
 ```{code-cell} ipython3
-from poliastro.ephem import Ephem
-from poliastro.bodies import Sun, Mercury
-from poliastro.twobody import Orbit
-merc_ephem = Ephem.from_body(Mercury, epoch.tdb)
-merc_orbit = Orbit.from_ephem(Sun, merc_ephem, epoch)
-print(f"𝑎 = {merc_orbit.a:.5G}", f"𝑒 = {merc_orbit.ecc:.5F}", f"𝑖 = {merc_orbit.inc.to('degree'):.2F}",
-      f"𝜃 = {merc_orbit.nu.to('degree'):.2F}", f"𝜔 = {merc_orbit.argp.to('degree'):.2F}",
-      f"𝛺 = {merc_orbit.raan.to('degree')}", sep="\n")
+au_m = 1000 * sk.jplephem.consts("AU")
+mu_sun = sk.jplephem.consts("GMS") * au_m**3 / 86400**2
+
+equatorial = sk.kepler.from_pv(r, v, mu=mu_sun)
 ```
 
-The parameters of the orbit are listed in the poliastro documentation: <https://docs.poliastro.space/en/stable/autoapi/poliastro/twobody/index.html#poliastro.twobody.Orbit>.
+For comparison with Standish, rotate both vectors about the common equinox to the fixed J2000 ecliptic. Its obliquity is 84,381.448 arcseconds.
 
-Notice that the inclination is significantly different from the inclination we calculated previously. This is due to the _plane_ of the orbit that we defined. By default, poliastro uses the Earth-equatorial reference frame, which is inclined relative to the ecliptic plane.
+The equatorial and ecliptic frames share an $x$ axis along the vernal equinox. Each row of $Q$ expresses one of the ecliptic unit axes in equatorial coordinates. Multiplying $Q$ by an equatorial vector takes its dot product with each of those axes, yielding the components in the ecliptic frame. The first component stays the same, while the other two become $y\cos\varepsilon + z\sin\varepsilon$ and $-y\sin\varepsilon + z\cos\varepsilon$. We apply $Q$ to velocity as well as position because both vectors must be expressed in the same fixed axes before we calculate the orbital elements.
 
 ```{code-cell} ipython3
-print(merc_orbit.plane)
+epsilon = np.deg2rad(84381.448 / 3600)
+c, s = np.cos(epsilon), np.sin(epsilon)
+Q = np.array([[1, 0, 0], [0, c, s], [0, -s, c]])
+ecliptic = sk.kepler.from_pv(Q @ r, Q @ v, mu=mu_sun)
 ```
 
-To change the plane to the ecliptic, we must change the plane when we create the ephemerides:
+:::{table} Mercury's Sun-centered osculating elements on two sets of axes
+:name: tab:mercury-osculating-elements
 
-```{code-cell} ipython3
-from poliastro.frames import Planes
+| Element | ICRF equatorial | J2000 ecliptic |
+| --- | ---: | ---: |
+| Semimajor axis $a$ (km) | {eval}`f"{equatorial.a / 1000:.5G}"` | {eval}`f"{ecliptic.a / 1000:.5G}"` |
+| Eccentricity $e$ | {eval}`f"{equatorial.eccen:.5f}"` | {eval}`f"{ecliptic.eccen:.5f}"` |
+| Inclination $i$ (°) | {eval}`f"{np.degrees(equatorial.inclination):.2f}"` | {eval}`f"{np.degrees(ecliptic.inclination):.2f}"` |
+| True anomaly $\nu$ (°) | {eval}`f"{np.degrees(equatorial.nu) % 360:.2f}"` | {eval}`f"{np.degrees(ecliptic.nu) % 360:.2f}"` |
+| Argument of perihelion $\omega$ (°) | {eval}`f"{np.degrees(equatorial.argp) % 360:.2f}"` | {eval}`f"{np.degrees(ecliptic.argp) % 360:.2f}"` |
+| Ascending node $\Omega$ (°) | {eval}`f"{np.degrees(equatorial.raan) % 360:.2f}"` | {eval}`f"{np.degrees(ecliptic.raan) % 360:.2f}"` |
+:::
 
-merc_ephem = Ephem.from_body(Mercury, epoch.tdb, plane=Planes.EARTH_ECLIPTIC)
-merc_orbit = Orbit.from_ephem(Sun, merc_ephem, epoch)
-print(merc_orbit.plane, f"𝑖 = {merc_orbit.inc.to('degree'):.2F}", sep="\n")
-```
-
-As you can see, we now have the Earth ecliptic as the reference plane, and the inclination matches the previous calculation. The other major difference is in the true anomaly. This is due to the default choice of the reference point as the solar system barycenter. We can adjust the default reference point, which again we must do when we create the ephemerides. We do this by setting the `attractor` parameter for the ephemerides:
-
-```{code-cell} ipython3
-merc_ephem = Ephem.from_body(Mercury, epoch.tdb, attractor=Sun, plane=Planes.EARTH_ECLIPTIC)
-merc_orbit = Orbit.from_ephem(Sun, merc_ephem, epoch)
-print(f"𝜃 = {merc_orbit.nu.to('degree'):.2F}")
-```
-
-Now the result is much closer to the one we calculated previously.
+Changing the reference plane changes the inclination, ascending node, and argument of perihelion. The rotation preserves the size and shape of the orbit and Mercury's angle from perihelion. The ecliptic inclination rounds to 7.00° and the true anomaly to 159.93°. Compare these with {eval}`f"{np.degrees(i):.2f}°"` and {eval}`f"{np.degrees(nu):.2f}°"` from the Standish approximation.
 
 Matlab has a similar function, called [`planetEphemeris`](https://www.mathworks.com/help/aerotbx/ug/planetephemeris.html). You have to install the Aerospace Toolbox, for which instructions can be found on the [Mathworks website](https://www.mathworks.com/matlabcentral/answers/101885-how-do-i-install-additional-toolboxes-into-an-existing-installation-of-matlab) or you can click the "Add-Ons" button in the Matlab ribbon toolbar and search for "aerospace toolbox". The first time you run `planetEphemeris`, it will also prompt you to install the SPK files to do the calculations.
 

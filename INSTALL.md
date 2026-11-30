@@ -17,8 +17,12 @@ of `mystmd` and `myst-theme` are not required.
    uv sync --frozen --python 3.15
    ```
 
-   The book targets Python 3.15. This version satisfies the requirements of all
-   uv workspace members, including the local SVG renderer and poliastro fork.
+   The book targets Python 3.15. The workspace includes the local SVG renderer.
+   On the first ephemeris query, SatKit downloads and verifies the selected DE440
+   file (about 102 MB). Later runs reuse it. For an offline build, run
+   `uv run --frozen python -c "import satkit; satkit.utils.update_datafiles()"`
+   on a connected machine, then copy the data directory to the build machine and
+   set `SATKIT_DATA` to its path. [SatKit data directories](https://satkit.dev/getting-started/datadirs/)
 
 3. Preview the book with live reload:
 
@@ -37,7 +41,10 @@ MyST CLI with code execution enabled. The uv environment supplies the Python
 execution dependencies. The equivalent commands are
 `uv run --frozen bun run book:dev` and `uv run --frozen bun run book:build`.
 See [Three.js figures](plugins/THREEJS.md) for animation update and validation
-commands.
+commands. For notebook authoring, launch JupyterLab with
+`uv run --frozen --group lab jupyter lab`. The locked JupyterLab MyST extension
+reports a compatibility conflict with JupyterLab’s document model. The `lab`
+group also installs Jupytext and Plotly for the drawing notebooks.
 
 Page URLs retain the published section paths, such as `/intro/reference-frames`,
 without the `chapters/` source directory. `project.url_root: chapters` explicitly

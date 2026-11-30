@@ -4,33 +4,49 @@ From the book root, run:
     uv run python chapters/reference/assets/generate_planetary_tables.py
 """
 
+import os
 import re
-from datetime import datetime
+from collections.abc import Iterable, Iterator, Sequence
+from datetime import UTC, datetime, timedelta
 from io import StringIO
 from math import isnan
 from numbers import Real
 from pathlib import Path
 from textwrap import dedent
-from typing import TypedDict
 
 import numpy as np
 import pandas as pd
 import pint_pandas
-from dateutil import tz
-from dateutil.rrule import DAILY, rrule
-from numpy import typing as npt
+import satkit as sk
+from numpy.typing import NDArray
 from pint import UnitRegistry, set_application_registry
-from skyfield.data.iers import build_timescale_arrays, parse_dut1_from_finals_all
-from skyfield.elementslib import OsculatingElements
-from skyfield.framelib import ecliptic_frame
-from skyfield.iokit import load_file
-from skyfield.timelib import Timescale
-from skyfield.units import Distance, Velocity
 
 ASSETS = Path(__file__).resolve().parent
 
 
-def mass_parameters():
+# ERFA v2.0.1, eraPfw06: gamb and phib in arcseconds, constant term first.
+# https://github.com/liberfa/erfa/blob/v2.0.1/src/pfw06.c
+GAMMA_COEFFICIENTS = (
+    -0.052928,
+    10.556378,
+    0.4932044,
+    -0.00031238,
+    -0.000002788,
+    0.0000000260,
+)
+PHI_COEFFICIENTS = (
+    84381.412819,
+    -46.811016,
+    0.0511268,
+    0.00053289,
+    -0.000000440,
+    -0.0000000176,
+)
+
+type OrbitalRow = tuple[str, float, float, float, float, float, float, float]
+
+
+def mass_parameters() -> Iterator[tuple[str, float, float, float]]:
     units = UnitRegistry()
     set_application_registry(units)
 
@@ -98,7 +114,7 @@ def mass_parameters():
     )
 
 
-def radius_parameters():
+def radius_parameters() -> Iterator[tuple[str, str | float, str | float, str | float]]:
     # Data source: https://link.springer.com/article/10.1007/s10569-017-9805-5/tables/5
     planet_data = """\
     Planet,Mean radius (km),Equatorial radius (km),Polar radius (km),RMS deviation from spheroid (km),Maximum elevation (km),Maximum depression (km)
@@ -247,34 +263,6 @@ def radius_parameters():
     return all_planets_df.itertuples(name=None)
 
 
-CelestialObject = TypedDict(
-    "CelestialObject",
-    {
-        "Celestial Body": str,
-        "Semi-Major Axis (km)": float,
-        "Perihelion (km)": float,
-        "Aphelion (km)": float,
-        "Period (days)": float,
-        "Velocity (km/s)": float,
-        "Eccentricity": float,
-        "Inclination (degrees)": float,
-    },
-)
-
-
-def create_celestial_object(name: str, elems: OsculatingElements) -> CelestialObject:
-    return {
-        "Celestial Body": name,
-        "Semi-Major Axis (km)": np.average(elems.semi_major_axis.km),
-        "Perihelion (km)": np.average(elems.periapsis_distance.km),
-        "Aphelion (km)": np.average(elems.apoapsis_distance.km),
-        "Period (days)": np.average(elems.period_in_days),
-        "Velocity (km/s)": np.sqrt(elems._mu / np.average(elems.semi_major_axis.km)),
-        "Eccentricity": np.average(elems.eccentricity),
-        "Inclination (degrees)": np.average(elems.inclination.degrees),
-    }
-
-
 def parse_pck_file(filename: Path) -> dict[int | None, float]:
     m = re.compile(
         r"^\s+BODY(?P<identifier>\d+)_GM\s+=\s+\(\s*(?P<value>[\d.E+-]+)\s*\)$"
@@ -306,59 +294,93 @@ def parse_pck_file(filename: Path) -> dict[int | None, float]:
     return GM_dict
 
 
-def orbital_elements():
-    GM_dict = parse_pck_file(ASSETS / "gm_Horizons.pck")
-    planets = load_file(ASSETS / "de442s.bsp")
-    with ASSETS.joinpath("finals2000A.all").open("rb") as f:
-        utc_mjd, dut1 = parse_dut1_from_finals_all(f)
-    daily_tt, daily_delta_t, leap_dates, leap_offsets = build_timescale_arrays(
-        utc_mjd, dut1
+def daily_epochs() -> Iterator[sk.time]:
+    day = datetime(1849, 12, 26, tzinfo=UTC)
+    while day <= datetime(2150, 1, 22, tzinfo=UTC):
+        if day.year < 1972:
+            # Skyfield 1.55 extended its first TAI - UTC offset (10 s) backward.
+            # Add TT - TAI (32.184 s) to reproduce the published sampling grid.
+            # https://github.com/skyfielders/python-skyfield/blob/1.55/skyfield/timelib.py#L116-L127
+            yield sk.time.from_jd(
+                day.toordinal() + 1721424.5, sk.timescale.TT
+            ) + sk.duration.from_seconds(42.184)
+        else:
+            yield sk.time.from_datetime(day)
+        day += timedelta(days=1)
+
+
+def ecliptic_poles(epochs: Iterable[sk.time]) -> NDArray[np.float64]:
+    # IAU 2006 Fukushima-Williams bias and precession (ERFA pfw06).
+    centuries = (
+        np.array([t.to_mjd(sk.timescale.TT) for t in epochs]) - 51544.5
+    ) / 36525
+    gamma_arcsec = np.polynomial.polynomial.polyval(centuries, GAMMA_COEFFICIENTS)
+    phi_arcsec = np.polynomial.polynomial.polyval(centuries, PHI_COEFFICIENTS)
+    gamma = np.deg2rad(gamma_arcsec / 3600)
+    phi = np.deg2rad(phi_arcsec / 3600)
+    return np.column_stack(
+        (np.sin(phi) * np.sin(gamma), -np.sin(phi) * np.cos(gamma), np.cos(phi))
     )
-    ts = Timescale((daily_tt, daily_delta_t), leap_dates, leap_offsets)
 
-    start_date = datetime(1849, 12, 26, tzinfo=tz.UTC)
-    end_date = datetime(2150, 1, 22, tzinfo=tz.UTC)
-    dates: list[datetime] = list(rrule(DAILY, dtstart=start_date, until=end_date))
-    t = ts.from_datetimes(dates)
-    ecliptic_frame_dates: npt.NDArray = ecliptic_frame.rotation_at(t)
 
-    planet_raw_data: list[CelestialObject] = []
-    for planet_name, center in (
-        ("Mercury", "Sun"),
-        ("Venus", "Sun"),
-        ("Earth", "Sun"),
-        ("Moon", "Earth"),
-        ("Mars", "Sun"),
-        ("Jupiter", "Sun"),
-        ("Saturn", "Sun"),
-        ("Uranus", "Sun"),
-        ("Neptune", "Sun"),
-        ("Pluto", "Sun"),
+def orbital_elements() -> list[OrbitalRow]:
+    os.environ["SATKIT_JPLEPHEM_FILE"] = "linux_p1550p2650.440"
+    # JPL Horizons publishes these GMs for osculating elements:
+    # https://ssd.jpl.nasa.gov/ftp/xfr/gm_Horizons.pck
+    # This snapshot already uses DE440/441 and satellite-system solutions.
+    # Refresh it when adopting revised GMs and regenerate the table together.
+    gm = parse_pck_file(ASSETS / "gm_Horizons.pck")
+    epochs = list(daily_epochs())
+    poles = ecliptic_poles(epochs)
+    sun_states = np.array(
+        [sk.jplephem.barycentric_state(sk.solarsystem.Sun, t) for t in epochs]
+    )
+    rows = []
+    for name, body, naif_id in (
+        ("Mercury", sk.solarsystem.Mercury, 1),
+        ("Venus", sk.solarsystem.Venus, 2),
+        ("Earth", sk.solarsystem.EMB, 3),
+        ("Moon", sk.solarsystem.Moon, 301),
+        ("Mars", sk.solarsystem.Mars, 4),
+        ("Jupiter", sk.solarsystem.Jupiter, 5),
+        ("Saturn", sk.solarsystem.Saturn, 6),
+        ("Uranus", sk.solarsystem.Uranus, 7),
+        ("Neptune", sk.solarsystem.Neptune, 8),
+        ("Pluto", sk.solarsystem.Pluto, 9),
     ):
-        planet = (planet_name + " Barycenter") if planet_name != "Moon" else planet_name
-        position = (planets[planet] - planets[center]).at(t)
+        if name == "Moon":
+            states = np.array([sk.jplephem.geocentric_state(body, t) for t in epochs])
+            mu = gm[399] + gm[naif_id]
+        else:
+            states = (
+                np.array([sk.jplephem.barycentric_state(body, t) for t in epochs])
+                - sun_states
+            )
+            mu = gm[10] + gm[naif_id]
 
-        # This is broken for vectors of times and the ecliptic frame matrix, see
-        # https://github.com/skyfielders/python-skyfield/issues/655#issuecomment-960377889
-        # elems = osculating_elements_of(position, ecliptic_frame)
-
-        # So we have to do things manually
-        elems = OsculatingElements(
-            Distance(np.einsum("mnr,nr->mr", ecliptic_frame_dates, position.xyz.au)),
-            Velocity(
-                np.einsum(
-                    "mnr,nr->mr", ecliptic_frame_dates, position.velocity.au_per_d
-                )
-            ),
-            position.t,
-            GM_dict[position.center] + GM_dict[position.target],
+        normals = np.cross(states[:, 0], states[:, 1])
+        inclinations = np.arctan2(
+            np.linalg.norm(np.cross(normals, poles), axis=1),
+            np.sum(normals * poles, axis=1),
         )
-        planet_raw_data.append(create_celestial_object(planet_name, elems))
+        elements = [sk.kepler.from_pv(r, v, mu=mu * 1e9) for r, v in states]
+        a = np.mean([el.a for el in elements]) / 1000
+        rows.append(
+            (
+                name,
+                a,
+                np.mean([el.periapsis for el in elements]) / 1000,
+                np.mean([el.apoapsis for el in elements]) / 1000,
+                np.mean([el.period for el in elements]) / 86400,
+                np.sqrt(mu / a),
+                np.mean([el.eccen for el in elements]),
+                np.degrees(np.mean(inclinations)),
+            )
+        )
+    return rows
 
-    return [tuple(body.values()) for body in planet_raw_data]
 
-
-def format_cell(value):
+def format_cell(value: object) -> str:
     if value is None or (isinstance(value, Real) and isnan(value)):
         return "—"
     if isinstance(value, Real):
@@ -366,7 +388,9 @@ def format_cell(value):
     return str(value).replace("|", r"\|")
 
 
-def write_table(label, caption, headings, rows):
+def write_table(
+    label: str, caption: str, headings: Sequence[str], rows: Iterable[Sequence[object]]
+) -> None:
     body = [
         f":::{{table}} {caption}",
         f":name: tab:{label}",
@@ -378,7 +402,7 @@ def write_table(label, caption, headings, rows):
     (ASSETS / f"{label}.md").write_text("\n".join([*body, ":::", ""]), encoding="utf-8")
 
 
-def main():
+def main() -> None:
     orbits = orbital_elements()
     write_table(
         "planetary-mass-parameters",

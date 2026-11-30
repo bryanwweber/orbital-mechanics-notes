@@ -2,22 +2,19 @@
 [project]
 authors = [{ name = "Bryan Weber", email = "bryan.w.weber@gmail.com" }]
 dependencies = [
-  "astropy>=6.1.1",
   "bokeh>=3.4.2",
-  "jupyterlab>=4.3.5",
+  "ipykernel>=7.4.0",
+  "jupyter-server>=2.21.1",
   "matplotlib>=3.9.0",
   "numpy>=1.26.4",
   "pandas>=2.2.3",
   "pint-pandas>=0.7.1",
   "pint>=0.24.1",
-  "plotly>=5.22.0",
-  "poliastro>=0.18.dev0",
   "pyproj>=3.7.1",
+  "satkit==0.24.3",
   "scipy>=1.14.0",
-  "skyfield>=1.49",
-  "sympy>=1.12.1",
+  # Pint loads this when chapters create Measurement objects.
   "uncertainties>=3.2.3",
-  "wheel>=0.43.0",
 ]
 description = "A book for Orbital Mechanics"
 license = { text = "CC-BY-SA-4.0" }
@@ -26,24 +23,18 @@ requires-python = ">=3.15,<3.16"
 version = "0.0.0"
 
 [dependency-groups]
-dev = ["pyyaml>=6.0.1", "requests>=2.32.3", "ruff>=0.5.0", "render-svg"]
-lab = ["jupyterlab-myst>=2.4.2", "jupyterlab>=4.1.4", "jupytext>=1.16.6"]
+dev = ["ruff>=0.5.0", "render-svg"]
+lab = ["jupyterlab-myst>=2.4.2", "jupyterlab>=4.3.5", "jupytext>=1.16.6", "plotly>=5.22.0"]
 
 [tool.uv.sources]
-# Unfortunately, poliastro is no longer maintained. I updated some dependencies on my
-# fork to be able to upgrade some other things like astropy. Nothing seems to be broken
-# but I'll need a replacement here at some point.
-poliastro = { workspace = true }
 render-svg = { workspace = true }
 
 [tool.uv.workspace]
 members = [
-    "vendor/*",
     "plugins/render_svg",
 ]
 
 [tool.ruff]
-extend-exclude = ["vendor"]
 extend-include = ["*.ipynb"]
 
 [tool.ruff.lint]
