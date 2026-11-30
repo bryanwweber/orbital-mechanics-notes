@@ -1154,7 +1154,6 @@ dependencies = [
     { name = "pandas" },
     { name = "pint" },
     { name = "pint-pandas" },
-    { name = "plotly" },
     { name = "pyproj" },
     { name = "satkit" },
     { name = "scipy" },
@@ -1170,6 +1169,7 @@ lab = [
     { name = "jupyterlab" },
     { name = "jupyterlab-myst" },
     { name = "jupytext" },
+    { name = "plotly" },
 ]
 
 [package.metadata]
@@ -1182,7 +1182,6 @@ requires-dist = [
     { name = "pandas", specifier = ">=2.2.3" },
     { name = "pint", specifier = ">=0.24.1" },
     { name = "pint-pandas", specifier = ">=0.7.1" },
-    { name = "plotly", specifier = ">=5.22.0" },
     { name = "pyproj", specifier = ">=3.7.1" },
     { name = "satkit", specifier = "==0.24.3" },
     { name = "scipy", specifier = ">=1.14.0" },
@@ -1198,6 +1197,7 @@ lab = [
     { name = "jupyterlab", specifier = ">=4.3.5" },
     { name = "jupyterlab-myst", specifier = ">=2.4.2" },
     { name = "jupytext", specifier = ">=1.16.6" },
+    { name = "plotly", specifier = ">=5.22.0" },
 ]
 
 [[package]]

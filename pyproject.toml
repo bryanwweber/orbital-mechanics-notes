@@ -10,7 +10,6 @@ dependencies = [
   "pandas>=2.2.3",
   "pint-pandas>=0.7.1",
   "pint>=0.24.1",
-  "plotly>=5.22.0",
   "pyproj>=3.7.1",
   "satkit==0.24.3",
   "scipy>=1.14.0",
@@ -25,7 +24,7 @@ version = "0.0.0"
 
 [dependency-groups]
 dev = ["ruff>=0.5.0", "render-svg"]
-lab = ["jupyterlab-myst>=2.4.2", "jupyterlab>=4.3.5", "jupytext>=1.16.6"]
+lab = ["jupyterlab-myst>=2.4.2", "jupyterlab>=4.3.5", "jupytext>=1.16.6", "plotly>=5.22.0"]
 
 [tool.uv.sources]
 render-svg = { workspace = true }

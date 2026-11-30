@@ -43,8 +43,8 @@ execution dependencies. The equivalent commands are
 See [Three.js figures](plugins/THREEJS.md) for animation update and validation
 commands. For notebook authoring, launch JupyterLab with
 `uv run --frozen --group lab jupyter lab`. The locked JupyterLab MyST extension
-reports a compatibility conflict with JupyterLab’s document model. Jupytext
-is available in the same group.
+reports a compatibility conflict with JupyterLab’s document model. The `lab`
+group also installs Jupytext and Plotly for the drawing notebooks.
 
 Page URLs retain the published section paths, such as `/intro/reference-frames`,
 without the `chapters/` source directory. `project.url_root: chapters` explicitly
