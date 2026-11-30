@@ -41,7 +41,10 @@ MyST CLI with code execution enabled. The uv environment supplies the Python
 execution dependencies. The equivalent commands are
 `uv run --frozen bun run book:dev` and `uv run --frozen bun run book:build`.
 See [Three.js figures](plugins/THREEJS.md) for animation update and validation
-commands.
+commands. For notebook authoring, launch JupyterLab with
+`uv run --frozen --group lab jupyter lab`. The locked JupyterLab MyST extension
+reports a compatibility conflict with JupyterLab’s document model. Jupytext
+is available in the same group.
 
 Page URLs retain the published section paths, such as `/intro/reference-frames`,
 without the `chapters/` source directory. `project.url_root: chapters` explicitly

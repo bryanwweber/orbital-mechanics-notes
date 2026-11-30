@@ -309,7 +309,7 @@ def daily_epochs() -> Iterator[sk.time]:
         day += timedelta(days=1)
 
 
-def ecliptic_poles(epochs: Sequence[sk.time]) -> NDArray[np.float64]:
+def ecliptic_poles(epochs: Iterable[sk.time]) -> NDArray[np.float64]:
     # IAU 2006 Fukushima-Williams bias and precession (ERFA pfw06).
     centuries = (
         np.array([t.to_mjd(sk.timescale.TT) for t in epochs]) - 51544.5

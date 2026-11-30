@@ -1027,15 +1027,6 @@ wheels = [
 ]
 
 [[package]]
-name = "mpmath"
-version = "1.3.0"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/e0/47/dd32fa426cc72114383ac549964eecb20ecfd886d1e5ccf5340b55b02f57/mpmath-1.3.0.tar.gz", hash = "sha256:7a28eb2a9774d00c7bc92411c19a89209d5da7c4c9a9e227be8330a23a25b91f", size = 508106, upload-time = "2023-03-07T16:47:11.061Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/43/e3/7d92a15f894aa0c9c4b49b8ee9ac9850d6e63b03c9c32c0367a13ae62209/mpmath-1.3.0-py3-none-any.whl", hash = "sha256:a0b2b9fe80bbcd81a6647ff13108738cfb482d481d826cc0e02f5b35e5c88d2c", size = 536198, upload-time = "2023-03-07T16:47:09.197Z" },
-]
-
-[[package]]
 name = "narwhals"
 version = "2.28.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1156,7 +1147,8 @@ version = "0.0.0"
 source = { virtual = "." }
 dependencies = [
     { name = "bokeh" },
-    { name = "jupyterlab" },
+    { name = "ipykernel" },
+    { name = "jupyter-server" },
     { name = "matplotlib" },
     { name = "numpy" },
     { name = "pandas" },
@@ -1166,16 +1158,12 @@ dependencies = [
     { name = "pyproj" },
     { name = "satkit" },
     { name = "scipy" },
-    { name = "sympy" },
     { name = "uncertainties" },
-    { name = "wheel" },
 ]
 
 [package.dev-dependencies]
 dev = [
-    { name = "pyyaml" },
     { name = "render-svg" },
-    { name = "requests" },
     { name = "ruff" },
 ]
 lab = [
@@ -1187,7 +1175,8 @@ lab = [
 [package.metadata]
 requires-dist = [
     { name = "bokeh", specifier = ">=3.4.2" },
-    { name = "jupyterlab", specifier = ">=4.3.5" },
+    { name = "ipykernel", specifier = ">=7.4.0" },
+    { name = "jupyter-server", specifier = ">=2.21.1" },
     { name = "matplotlib", specifier = ">=3.9.0" },
     { name = "numpy", specifier = ">=1.26.4" },
     { name = "pandas", specifier = ">=2.2.3" },
@@ -1197,20 +1186,16 @@ requires-dist = [
     { name = "pyproj", specifier = ">=3.7.1" },
     { name = "satkit", specifier = "==0.24.3" },
     { name = "scipy", specifier = ">=1.14.0" },
-    { name = "sympy", specifier = ">=1.12.1" },
     { name = "uncertainties", specifier = ">=3.2.3" },
-    { name = "wheel", specifier = ">=0.43.0" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "pyyaml", specifier = ">=6.0.1" },
     { name = "render-svg", editable = "plugins/render_svg" },
-    { name = "requests", specifier = ">=2.32.3" },
     { name = "ruff", specifier = ">=0.5.0" },
 ]
 lab = [
-    { name = "jupyterlab", specifier = ">=4.1.4" },
+    { name = "jupyterlab", specifier = ">=4.3.5" },
     { name = "jupyterlab-myst", specifier = ">=2.4.2" },
     { name = "jupytext", specifier = ">=1.16.6" },
 ]
@@ -1851,18 +1836,6 @@ wheels = [
 ]
 
 [[package]]
-name = "sympy"
-version = "1.14.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "mpmath" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/83/d3/803453b36afefb7c2bb238361cd4ae6125a569b4db67cd9e79846ba2d68c/sympy-1.14.0.tar.gz", hash = "sha256:d3d3fe8df1e5a0b42f0e7bdf50541697dbe7d23746e894990c030e2b05e72517", size = 7793921, upload-time = "2025-04-27T18:05:01.611Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/a2/09/77d55d46fd61b4a135c444fc97158ef34a095e5681d0a6c10b75bf356191/sympy-1.14.0-py3-none-any.whl", hash = "sha256:e091cc3e99d2141a0ba2847328f5479b05d94a6635cb96148ccb3f34671bd8f5", size = 6299353, upload-time = "2025-04-27T18:04:59.103Z" },
-]
-
-[[package]]
 name = "terminado"
 version = "0.18.1"
 source = { registry = "https://pypi.org/simple" }
@@ -2059,18 +2032,6 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/d8/cb/a5abcc2891249f393827c650c6296660ce40374ac22d99ab9aea41f9d2a2/websocket_client-1.9.2.tar.gz", hash = "sha256:0fcb57545848be86992e128218fd96dd87a6769ffdb1a968dff79632b85604d0", size = 84110, upload-time = "2026-08-31T14:08:40.964Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/d5/d2/cc4dc1271e464942db7ee278baae2daa99ee77cb2af744025c04da585a3e/websocket_client-1.9.2-py3-none-any.whl", hash = "sha256:e1a673830a9c7bfa47b1cd3d5e4178f4c9651d80a4eab02c9c23a1c3ec6250ce", size = 95786, upload-time = "2026-08-31T14:08:39.899Z" },
-]
-
-[[package]]
-name = "wheel"
-version = "0.48.0"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "packaging" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/d0/20/50ed6bdf27dec98b568a8ae25dc599f35baa3d9709f9e83fd1edb56b9a90/wheel-0.48.0.tar.gz", hash = "sha256:94800765601e9171bf5d58d066e640662842bcedcbab982b2c90787a2c987322", size = 66471, upload-time = "2026-08-11T22:02:27.327Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/2e/29/69cfbb602cd91690c55d38ba9fe53e6a7e76a6fa647bf38f19c138d25449/wheel-0.48.0-py3-none-any.whl", hash = "sha256:3217dcc807155e45db462d7ef2431f5ddda0d7273b700d05a67b271ceb1287ab", size = 33320, upload-time = "2026-08-11T22:02:26.1Z" },
 ]
 
 [[package]]

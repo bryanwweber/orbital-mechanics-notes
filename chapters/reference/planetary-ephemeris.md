@@ -243,6 +243,8 @@ equatorial = sk.kepler.from_pv(r, v, mu=mu_sun)
 
 For comparison with Standish, rotate both vectors about the common equinox to the fixed J2000 ecliptic. Its obliquity is 84,381.448 arcseconds.
 
+The equatorial and ecliptic frames share an $x$ axis along the vernal equinox. Each row of $Q$ expresses one of the ecliptic unit axes in equatorial coordinates. Multiplying $Q$ by an equatorial vector takes its dot product with each of those axes, yielding the components in the ecliptic frame. The first component stays the same, while the other two become $y\cos\varepsilon + z\sin\varepsilon$ and $-y\sin\varepsilon + z\cos\varepsilon$. We apply $Q$ to velocity as well as position because both vectors must be expressed in the same fixed axes before we calculate the orbital elements.
+
 ```{code-cell} ipython3
 epsilon = np.deg2rad(84381.448 / 3600)
 c, s = np.cos(epsilon), np.sin(epsilon)

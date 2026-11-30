@@ -8,7 +8,7 @@ The rendered book is available on <http://localhost:3000> so you can inspect pag
 
 Preserve the surrounding explanations, alternative methods, and independent examples when replacing a library. Keep package version pins in project metadata and installation instructions. Use native MyST tables with inline computed values when readers need to compare results.
 
-Type-annotate Python functions in chapter utilities. Give scientific coefficients descriptive names and cite the exact source. Explain the origin of historical conventions and document when a checked-in dataset needs refreshing.
+Type-annotate Python functions in chapter utilities using the least restrictive type the implementation needs. Use `Iterable` for inputs that are only traversed once. Give scientific coefficients descriptive names and cite the exact source. Explain the origin of historical conventions and document when a checked-in dataset needs refreshing.
 
 ## Repository overview
 
@@ -61,6 +61,9 @@ The repository includes a `bin/math` executable.
 - Python dependencies use `pyproject.toml` and `uv.lock`.
 - The uv workspace includes the local SVG renderer in `plugins/render_svg`.
   The ephemeris examples select DE440 by filename and use SatKit’s data directory.
+- Check executable chapters, scripts, notebooks, build commands, and optional
+  authoring workflows when auditing Python dependencies. MyST starts Jupyter
+  Server and IPython Kernel. JupyterLab is in the optional `lab` group.
 - JavaScript dependencies use `package.json` and `bun.lock`.
 - Julia dependencies use `Project.toml` and `Manifest.toml`.
 
