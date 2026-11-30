@@ -4,6 +4,8 @@ This is the Cartesian state comparison for PR 65. SatKit 0.24.3 and
 Skyfield 1.55 ran in separate processes on 109,601 daily samples from
 1849-12-26 through 2150-01-22 for each of DE440 and DE442. Every
 comparison is within one JPL model.
+See the [investigation summary](investigation-summary.md) for how the
+comparison evolved from the original orbital-element runs.
 
 ## Results
 
