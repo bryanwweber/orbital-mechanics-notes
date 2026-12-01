@@ -1,6 +1,6 @@
 # MyST URL root option
 
-`mystmd@1.13.0.patch` adds `project.url_root` to the released MyST CLI.
+`mystmd@1.14.0.patch` adds `project.url_root` to the released MyST CLI.
 Bun applies this patch through `package.json` and `bun.lock`.
 
 ```yaml

@@ -48,7 +48,7 @@ jobs:
         run: |
           set -o pipefail
           uv run --frozen bun run book:build --strict --ci 2>&1 | tee "$RUNNER_TEMP/book-build.log"
-          # MyST 1.13 strict mode only fails on errors, so reject warnings too.
+          # MyST strict mode only fails on errors, so reject warnings too.
           # Include Node runtime warnings emitted by the theme's build process.
           # Ignore the known url.parse deprecation and unavailable localStorage warnings.
           # Keep both in the original log so we can track their upstream resolution.

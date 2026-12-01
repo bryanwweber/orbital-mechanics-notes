@@ -35,6 +35,6 @@
     "unist-util-visit": "^5.2.0"
   },
   "patchedDependencies": {
-    "mystmd@1.13.0": "patches/mystmd@1.13.0.patch"
+    "mystmd@1.14.0": "patches/mystmd@1.14.0.patch"
   }
 }

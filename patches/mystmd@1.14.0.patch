@@ -1,8 +1,8 @@
 diff --git a/dist/myst.cjs b/dist/myst.cjs
-index f0abd5defbb9430bd840adccfa6e7c3aba8fa5cf..4992e264673a5cbd9ffc2c9c45059bec5f414ba3 100755
+index 656cf56ee11467b4bdcb1fdb8c9caf6f12f5cfdd..df3248de717924c69072cbb7542e233189c68b9d 100755
 --- a/dist/myst.cjs
 +++ b/dist/myst.cjs
-@@ -201346,7 +201346,7 @@ function validateErrorRuleList(input4, opts) {
+@@ -195799,7 +195799,7 @@ function validateErrorRuleList(input3, opts) {
  
  // ../myst-config/dist/project/validators.js
  var PROJECT_CONFIG_KEYS = {
@@ -10,20 +10,20 @@ index f0abd5defbb9430bd840adccfa6e7c3aba8fa5cf..4992e264673a5cbd9ffc2c9c45059bec
 +  optional: ["remote", "index", "url_root", "exclude", "plugins", "error_rules", ...PROJECT_FRONTMATTER_KEYS],
    alias: FRONTMATTER_ALIASES
  };
- function validatePluginInfo(input4, opts) {
-@@ -201378,6 +201378,9 @@ function validateProjectConfigKeys(input4, opts) {
-   if (defined(input4.index)) {
-     output3.index = validateString(input4.index, incrementOptions("index", opts));
+ function validatePluginInfo(input3, opts) {
+@@ -195831,6 +195831,9 @@ function validateProjectConfigKeys(input3, opts) {
+   if (defined(input3.index)) {
+     output3.index = validateString(input3.index, incrementOptions("index", opts));
    }
-+  if (defined(input4.url_root)) {
-+    output3.url_root = validateString(input4.url_root, { ...incrementOptions("url_root", opts), minLength: 1 });
++  if (defined(input3.url_root)) {
++    output3.url_root = validateString(input3.url_root, { ...incrementOptions("url_root", opts), minLength: 1 });
 +  }
-   if (defined(input4.exclude)) {
-     output3.exclude = validateList(input4.exclude, { coerce: true, ...incrementOptions("exclude", opts) }, (value, index4) => {
+   if (defined(input3.exclude)) {
+     output3.exclude = validateList(input3.exclude, { coerce: true, ...incrementOptions("exclude", opts) }, (value, index4) => {
        return validateString(value, incrementOptions(`exclude.${index4}`, opts));
-@@ -289015,8 +289018,12 @@ function fileInfo2(file2, pageSlugs, opts) {
-   const { name: name3, dir } = parseFilePath(file2);
-   let slug = createSlug(name3);
+@@ -285776,8 +285779,12 @@ function fileInfo2(file2, pageSlugs, opts) {
+   const { name: name2, dir } = parseFilePath(file2);
+   let slug = createSlug(name2);
    if (opts?.urlFolders && opts?.projectPath) {
 -    const slugFolders = import_node_path13.default.relative(opts.projectPath, dir).split(import_node_path13.default.sep).filter((folder) => folder !== "");
 +    const urlRoot = opts.urlRoot ?? opts.projectPath;
@@ -35,7 +35,7 @@ index f0abd5defbb9430bd840adccfa6e7c3aba8fa5cf..4992e264673a5cbd9ffc2c9c45059bec
        opts.session?.log.warn(`URL path will not match folder structure for file outside project: ${file2}`);
      } else {
        slug = [...slugFolders.map((folder) => createSlug(folder)), slug].join(".");
-@@ -290897,6 +290904,9 @@ async function resolveProjectConfigPaths(session, path48, projectConfig, resolut
+@@ -287662,6 +287669,9 @@ async function resolveProjectConfigPaths(session, path48, projectConfig, resolut
    if (projectConfig.index) {
      resolvedFields.index = await resolutionFn(session, path48, projectConfig.index);
    }
@@ -45,17 +45,17 @@ index f0abd5defbb9430bd840adccfa6e7c3aba8fa5cf..4992e264673a5cbd9ffc2c9c45059bec
    if (projectConfig.plugins) {
      resolvedFields.plugins = await Promise.all(projectConfig.plugins.map(async (info) => {
        const resolved = await resolutionFn(session, path48, info.path, {
-@@ -290935,6 +290945,9 @@ function saveSiteConfig(session, path48, site) {
- async function validateProjectConfigAndThrow(session, path48, vfile2, rawProject) {
-   const project = validateProjectConfig(rawProject, configValidationOpts(vfile2, "config.project", RuleId.validProjectConfig));
-   logMessagesFromVFile(session, vfile2);
+@@ -287700,6 +287710,9 @@ function saveSiteConfig(session, path48, site) {
+ async function validateProjectConfigAndThrow(session, path48, vfile3, rawProject) {
+   const project = validateProjectConfig(rawProject, configValidationOpts(vfile3, "config.project", RuleId.validProjectConfig));
+   logMessagesFromVFile(session, vfile3);
 +  if (rawProject.url_root !== void 0 && project.url_root === void 0) {
 +    throw new Error("project.url_root must be a nonempty string");
 +  }
    if (!project) {
-     const errorSuffix = vfile2.path ? ` in ${vfile2.path}` : "";
+     const errorSuffix = vfile3.path ? ` in ${vfile3.path}` : "";
      throw Error(`Please address invalid project config${errorSuffix}`);
-@@ -298404,10 +298417,15 @@ Consider running "${binaryName()} init --project" in that directory`, "warn", {
+@@ -295169,10 +295182,15 @@ Consider running "${binaryName()} init --project" in that directory`, "warn", {
    let legacyToc = false;
    const siteConfig = selectors_exports.selectLocalSiteConfig(state, path48);
    const folders = !!siteConfig?.options?.folders;
@@ -72,7 +72,7 @@ index f0abd5defbb9430bd840adccfa6e7c3aba8fa5cf..4992e264673a5cbd9ffc2c9c45059bec
      });
      if (sphinxTOCFile) {
        addWarningForFile(session, sphinxTOCFile, `Ignoring legacy Jupyter Book TOC in favor of myst.yml TOC: ${sphinxTOCFile}`, "warn", {
-@@ -298423,13 +298441,13 @@ Consider running "${binaryName()} init --project" in that directory`, "warn", {
+@@ -295188,13 +295206,13 @@ Consider running "${binaryName()} init --project" in that directory`, "warn", {
        session.log.debug(`Encountered legacy Jupyter Book TOC: ${sphinxTOCFile}`);
        session.log.debug(`To upgrade to a ${readableName()} TOC, try running \`${binaryName()} init --write-toc\``);
      }

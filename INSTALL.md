@@ -49,7 +49,7 @@ group also installs Jupytext and Plotly for the drawing notebooks.
 Page URLs retain the published section paths, such as `/intro/reference-frames`,
 without the `chapters/` source directory. `project.url_root: chapters` explicitly
 sets the source directory used to compute folder URLs, relative to the repository
-root. `patches/mystmd@1.13.0.patch` adds this option to MyST. Bun applies this
+root. `patches/mystmd@1.14.0.patch` adds this option to MyST. Bun applies this
 patch during installation; `package.json` and `bun.lock` record it. File lookup,
 figure publishing, and `_build/` output still use the repository root. Recheck this
 patch when updating MyST.
