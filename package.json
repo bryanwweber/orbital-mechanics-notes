@@ -22,19 +22,19 @@
   "devDependencies": {
     "@playwright/test": "^1.65.1",
     "@types/bun": "latest",
-    "mystmd": "1.13.0"
+    "mystmd": "1.14.0"
   },
   "peerDependencies": {
     "typescript": "^5"
   },
   "dependencies": {
-    "hast-util-from-html": "^2.0.3",
+    "hast-util-from-html": "^2.1.0",
     "lil-gui": "0.21.0",
-    "svgo": "^4.0.1",
+    "svgo": "^4.1.0",
     "three": "0.187.0",
-    "unist-util-visit": "^5.1.0"
+    "unist-util-visit": "^5.2.0"
   },
   "patchedDependencies": {
-    "mystmd@1.13.0": "patches/mystmd@1.13.0.patch"
+    "mystmd@1.14.0": "patches/mystmd@1.14.0.patch"
   }
 }

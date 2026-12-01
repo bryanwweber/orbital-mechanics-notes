@@ -39,7 +39,7 @@ jobs:
           ref: ${{ steps.pr.outputs.sha }}
           persist-credentials: false
       - name: Install locked build tools
-        uses: jdx/mise-action@d5574b52816a478f9d4e6529a3f6ff17a8a36785 # v5.2.8
+        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           install_args: bun node uv --locked
       - name: Install image conversion tools
@@ -57,7 +57,7 @@ jobs:
         run: |
           set -o pipefail
           uv run --frozen bun run book:build --strict --ci 2>&1 | tee "$RUNNER_TEMP/book-build.log"
-          # MyST 1.13 strict mode only fails on errors, so reject warnings too.
+          # MyST strict mode only fails on errors, so reject warnings too.
           # Include Node runtime warnings emitted by the theme's build process.
           # Ignore the known url.parse deprecation and unavailable localStorage warnings.
           # Keep both in the original log so we can track their upstream resolution.
