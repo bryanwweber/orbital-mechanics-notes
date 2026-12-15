@@ -60,11 +60,21 @@ test("media hints apply to prefixed book pages and leave embedded documents alon
   assert.equal(await readFile(chapter, "utf8"), updated);
 });
 
-test("production sitemap uses the final URLs without changing external locations", async (t) => {
+test("production sitemap and page canonical tags use the same final URLs", async (t) => {
   const root = await mkdtemp(path.join(tmpdir(), "book-sitemap-"));
   t.after(() => rm(root, { recursive: true, force: true }));
   const sitemap = path.join(root, "sitemap.xml");
   const robots = path.join(root, "robots.txt");
+  const pages = [
+    ["", "https://orbital-mechanics.space/"],
+    ["section/page/", "https://orbital-mechanics.space/section/page/"],
+    ["section/another/", "https://orbital-mechanics.space/section/another/"],
+  ];
+  for (const [route] of pages) {
+    await mkdir(path.join(root, route), { recursive: true });
+    await writeFile(path.join(root, route, "index.html"),
+      "<html><head><link href='http://pre.render/' rel='canonical'><title>Page</title></head><body>Text</body></html>");
+  }
   await writeFile(sitemap, [
     '<loc>http://pre.render</loc>',
     '<loc>http://localhost:3000/section/page</loc>',
@@ -85,4 +95,8 @@ test("production sitemap uses the final URLs without changing external locations
   assert.equal(await readFile(robots, "utf8"), "Sitemap: https://orbital-mechanics.space/sitemap.xml\n");
   run();
   assert.equal(await readFile(sitemap, "utf8"), updated);
+  for (const [route, url] of pages) {
+    assert.equal(await readFile(path.join(root, route, "index.html"), "utf8"),
+      `<html><head><link rel="canonical" href="${url}"><title>Page</title></head><body>Text</body></html>`);
+  }
 });
