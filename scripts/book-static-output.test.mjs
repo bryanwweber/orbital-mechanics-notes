@@ -70,10 +70,23 @@ test("production sitemap and page canonical tags use the same final URLs", async
     ["section/page/", "https://orbital-mechanics.space/section/page/"],
     ["section/another/", "https://orbital-mechanics.space/section/another/"],
   ];
+  const links = [
+    '<a href="/section/page?x=1&amp;y=2#example">Example</a>',
+    '<a href="https://orbital-mechanics.space/section/another">Next</a>',
+    '<a href="/section/page/">Already canonical</a>',
+    '<a href="/section/page.json">Data</a>',
+    '<a href="https://example.org/section/page">External</a>',
+    '<script>const link = \'<a href="/section/page">Example</a>\';</script>',
+  ];
+  const expectedLinks = [
+    '<a href="/section/page/?x=1&amp;y=2#example">Example</a>',
+    '<a href="https://orbital-mechanics.space/section/another/">Next</a>',
+    ...links.slice(2),
+  ];
   for (const [route] of pages) {
     await mkdir(path.join(root, route), { recursive: true });
     await writeFile(path.join(root, route, "index.html"),
-      "<html><head><link href='http://pre.render/' rel='canonical'><title>Page</title></head><body>Text</body></html>");
+      `<html><head><link href='http://pre.render/' rel='canonical'><title>Page</title></head><body>${links.join("")}</body></html>`);
   }
   await writeFile(sitemap, [
     '<loc>http://pre.render</loc>',
@@ -97,6 +110,6 @@ test("production sitemap and page canonical tags use the same final URLs", async
   assert.equal(await readFile(sitemap, "utf8"), updated);
   for (const [route, url] of pages) {
     assert.equal(await readFile(path.join(root, route, "index.html"), "utf8"),
-      `<html><head><link rel="canonical" href="${url}"><title>Page</title></head><body>Text</body></html>`);
+      `<html><head><link rel="canonical" href="${url}"><title>Page</title></head><body>${expectedLinks.join("")}</body></html>`);
   }
 });
