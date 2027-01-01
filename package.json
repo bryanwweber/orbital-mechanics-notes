@@ -20,9 +20,9 @@
     "browser:threejs:chapters": "node scripts/threejs-chapters-check.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.1",
+    "@playwright/test": "^1.66.1",
     "@types/bun": "latest",
-    "mystmd": "1.14.0"
+    "mystmd": "1.15.0"
   },
   "peerDependencies": {
     "typescript": "^5"
@@ -31,7 +31,7 @@
     "hast-util-from-html": "^2.1.0",
     "lil-gui": "0.21.0",
     "svgo": "^4.1.0",
-    "three": "0.187.0",
+    "three": "0.188.0",
     "unist-util-visit": "^5.2.0"
   },
   "patchedDependencies": {
