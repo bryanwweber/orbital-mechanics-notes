@@ -21,6 +21,9 @@
       },
     },
   },
+  "patchedDependencies": {
+    "mystmd@1.15.0": "patches/mystmd@1.15.0.patch",
+  },
   "packages": {
     "@playwright/test": ["@playwright/test@1.66.1", "", { "dependencies": { "playwright": "1.66.1" }, "bin": { "playwright": "cli.js" } }, "sha512-JDVkFvGJAOGyod8pCw6ts/Xz/IWaL0zo9VFLMRwZhrHocq2jEohmLJo1urZBTISHj2OGodaJX9y+O5Jpi85TgA=="],
 
